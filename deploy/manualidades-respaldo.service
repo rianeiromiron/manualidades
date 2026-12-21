@@ -1,6 +1,8 @@
 [Unit]
 Description=Respaldo cifrado de manualidades
 After=postgresql.service
+# Si el respaldo termina con error, se avisa por correo.
+OnFailure=manualidades-aviso.service
 
 [Service]
 Type=oneshot

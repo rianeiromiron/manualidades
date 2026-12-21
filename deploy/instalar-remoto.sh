@@ -53,6 +53,9 @@ chown -R manualidades:manualidades "$APP/web.nuevo"
 find "$APP/web.nuevo" -type d -exec chmod 755 {} +
 find "$APP/web.nuevo" -type f -exec chmod 644 {} +
 
+# El aviso de fallos no es parte de la app: se reemplaza sin más.
+install -o manualidades -g manualidades -m 755 "$DIR/avisar-fallo" "$APP/avisar-fallo"
+
 echo "[4/5] Reiniciando la aplicación..."
 systemctl stop manualidades
 mv -f "$APP/manualidades.nuevo" "$APP/manualidades"

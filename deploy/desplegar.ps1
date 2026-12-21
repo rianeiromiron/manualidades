@@ -89,6 +89,7 @@ New-Item -ItemType Directory -Force $contenido | Out-Null
 $env:GOOS = "linux"; $env:GOARCH = "arm64"; $env:CGO_ENABLED = "0"
 try {
     Nativo { go build -trimpath -ldflags "-s -w" -o (Join-Path $contenido "manualidades") ./cmd/server } "La compilación falló."
+    Nativo { go build -trimpath -ldflags "-s -w" -o (Join-Path $contenido "avisar-fallo") ./cmd/avisar-fallo } "La compilación del aviso falló."
 } finally {
     Remove-Item Env:GOOS, Env:GOARCH, Env:CGO_ENABLED -ErrorAction SilentlyContinue
 }
@@ -102,7 +103,7 @@ Copy-Item (Join-Path $raiz "deploy\instalar-remoto.sh") (Join-Path $contenido "i
 
 Paso "Empaquetando"
 $paquete = Join-Path $tmp "despliegue.tar.gz"
-Nativo { & $tar -czf $paquete -C $contenido manualidades web instalar-remoto.sh } "No se pudo crear el paquete."
+Nativo { & $tar -czf $paquete -C $contenido manualidades avisar-fallo web instalar-remoto.sh } "No se pudo crear el paquete."
 $sha = (Get-FileHash $paquete -Algorithm SHA256).Hash.ToLower()
 "{0}  ({1:N1} MB, sha256 {2}...)" -f $paquete, ((Get-Item $paquete).Length / 1MB), $sha.Substring(0, 16)
 

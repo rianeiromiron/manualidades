@@ -1,0 +1,18 @@
+[Unit]
+Description=Aviso por correo de que falló el respaldo de manualidades
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=manualidades
+Group=manualidades
+# Aquí está smtp.json.
+WorkingDirectory=/opt/manualidades
+# Opcional: AVISO_CORREO=quien-recibe@ejemplo.com
+EnvironmentFile=-/etc/manualidades-aviso.env
+ExecStart=/opt/manualidades/avisar-fallo
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true

@@ -93,6 +93,30 @@ Los scripts se probaron en un Ubuntu desechable (copia, repetición sin
 duplicar, restauración desde el destino con la misma contraseña, contraseña
 incorrecta, destino que falla y datos inválidos en el asistente).
 
+## Aviso por correo si un respaldo falla
+
+Si `manualidades-respaldo` termina con error (también si solo falla la copia
+externa), systemd lanza `manualidades-aviso.service`, que ejecuta
+`/opt/manualidades/avisar-fallo`. El correo sale por el SMTP configurado en la
+tienda (**Administración → Correo**, `smtp.json`) y va a los correos de aviso de
+esa pantalla. Para que vaya a otra dirección, crear `/etc/manualidades-aviso.env`
+con `AVISO_CORREO=...`.
+
+**No avisa** si el servidor está apagado o el temporizador no corre.
+
+Instalación (una vez; `desplegar.ps1` mantiene actualizado el programa):
+
+```bash
+sudo install -m 644 manualidades-aviso.service manualidades-respaldo.service /etc/systemd/system/
+sudo systemctl daemon-reload
+```
+
+Probar el envío sin provocar un fallo:
+
+```bash
+cd /opt/manualidades && sudo -u manualidades ./avisar-fallo -prueba
+```
+
 ## Comandos útiles
 
 ```bash

@@ -23,6 +23,20 @@
     <p class="t-detalle-precio">Q {{printf "%.2f" .Producto.PrecioVenta}}</p>
     <p>{{.Producto.Descripcion}}</p>
 
+    {{if .Colores}}
+    <div class="t-colores" id="tColores" role="group" aria-labelledby="tColorTitulo">
+      <p class="t-colores-titulo" id="tColorTitulo">Color: <strong id="tColorElegido">elige uno</strong></p>
+      {{range .Colores}}
+      <button type="button" class="t-color" aria-pressed="false" data-id="{{.ID}}" data-nombre="{{.Nombre}}" data-color="{{.Color}}"
+              data-foto="{{.FotoPortada}}" data-stock="{{printf "%.0f" .Disponible}}"{{if lt .Disponible 1.0}} disabled{{end}}>
+        {{if .FotoPortada}}<img src="/media/productos/{{.FotoPortada}}" alt="">{{else}}<span class="t-color-vacio">🧵</span>{{end}}
+        <span>{{.Color}}</span>
+        {{if lt .Disponible 1.0}}<small>Agotado</small>{{end}}
+      </button>
+      {{end}}
+    </div>
+    {{end}}
+
     {{if lt .Producto.Disponible 1.0}}
     <p><strong>Agotado momentáneamente.</strong></p>
     {{else}}
@@ -31,8 +45,8 @@
       <input type="number" id="tCantidad" value="1" min="1" max="{{printf "%.0f" .Producto.Disponible}}">
     </div>
     <button type="button" class="t-btn t-btn-primary" id="tAgregarBtn"
-            data-id="{{.Producto.ID}}" data-nombre="{{.Producto.Nombre}}" data-precio="{{.Producto.PrecioVenta}}"
-            data-foto="{{.Producto.FotoPortada}}" data-stock="{{printf "%.0f" .Producto.Disponible}}">Agregar al carrito</button>
+            {{if .Colores}}disabled {{end}}data-id="{{.Producto.ID}}" data-nombre="{{.Producto.Nombre}}" data-precio="{{.Producto.PrecioVenta}}"
+            data-foto="{{.Producto.FotoPortada}}" data-stock="{{printf "%.0f" .Producto.Disponible}}">{{if .Colores}}Elige un color{{else}}Agregar al carrito{{end}}</button>
     <p id="tAgregarAviso" class="t-aviso-stock" role="status" hidden></p>
     {{end}}
     <p style="margin-top:16px;"><a href="/carrito">Ver carrito →</a></p>

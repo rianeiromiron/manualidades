@@ -32,7 +32,11 @@
       <select name="producto_id" id="productoSelect" required>
         <option value="">Selecciona…</option>
         {{range .Productos}}
+        {{if .Articulo}}<optgroup label="{{.Articulo}} (total: {{printf "%.0f" .Stock}})">{{end}}
+        {{range .Productos}}
         <option value="{{.ID}}" data-precio-venta="{{.PrecioVenta}}" data-categoria-id="{{.CategoriaID}}">{{.Nombre}} (stock: {{printf "%.0f" .Stock}})</option>
+        {{end}}
+        {{if .Articulo}}</optgroup>{{end}}
         {{end}}
       </select>
     </label>

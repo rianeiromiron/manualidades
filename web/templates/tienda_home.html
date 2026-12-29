@@ -55,12 +55,16 @@
       <h3 class="t-card-title"><a href="/producto/{{.ID}}">{{.Nombre}}</a></h3>
       <p class="t-card-price">Q {{printf "%.2f" .PrecioVenta}}</p>
       <div class="t-card-actions">
+        {{if .GrupoID}}
+        <a class="t-btn t-btn-primary t-btn-block" href="/producto/{{.ID}}">{{if lt .Disponible 1.0}}Agotado{{else}}Elegir color{{end}}</a>
+        {{else}}
         <button type="button" class="t-btn t-btn-primary t-btn-block t-agregar"
                 data-id="{{.ID}}" data-nombre="{{.Nombre}}" data-precio="{{.PrecioVenta}}"
                 data-foto="{{.FotoPortada}}" data-stock="{{printf "%.0f" .Disponible}}"
                 {{if lt .Disponible 1.0}}disabled{{end}}>
           {{if lt .Disponible 1.0}}Agotado{{else}}Agregar al carrito{{end}}
         </button>
+        {{end}}
       </div>
     </div>
   </div>

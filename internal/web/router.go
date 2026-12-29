@@ -55,6 +55,9 @@ func NewRouter(app *App) http.Handler {
 	inv.HandleFunc("/productos/{id}/editar", app.ProductoEditar).Methods(http.MethodGet, http.MethodPost)
 	inv.HandleFunc("/productos/{id}/eliminar", app.ProductoEliminar).Methods(http.MethodPost)
 	inv.HandleFunc("/productos/{id}/fotos/{fotoId}/eliminar", app.FotoEliminar).Methods(http.MethodPost)
+	inv.HandleFunc("/productos/{id}/separar", app.ColorSeparar).Methods(http.MethodPost)
+	inv.HandleFunc("/articulos/nuevo", app.ArticuloNuevo).Methods(http.MethodGet, http.MethodPost)
+	inv.HandleFunc("/articulos/{id}/editar", app.ArticuloEditar).Methods(http.MethodGet, http.MethodPost)
 	inv.HandleFunc("/productos/{id}/movimientos", app.ProductoMovimientosFragment).Methods(http.MethodGet)
 
 	inv.HandleFunc("/movimientos", app.MovimientosList).Methods(http.MethodGet, http.MethodPost)

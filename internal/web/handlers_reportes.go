@@ -46,7 +46,8 @@ type reporteVista struct {
 	KPIs               []kpiVista
 	Graficos           []graficoVista
 	Tabla              tablaVista
-	Archivo            string // nombre base del CSV
+	PorArticulo        tablaVista // totales de los artículos con colores (opcional)
+	Archivo            string     // nombre base del CSV
 }
 
 // ReportesHome es la página de entrada con una tarjeta por reporte.
@@ -368,6 +369,11 @@ func (a *App) ReporteProductos(w http.ResponseWriter, r *http.Request) {
 	v.Tabla.Cols = []string{"#", "Producto", "Categoría", "Unidades", "Ingresos (Q)", "% del total"}
 	v.Tabla.Num = []bool{true, false, false, true, true, true}
 	v.Graficos = []graficoVista{{"Top 10 por ingresos (Q)", barrasHorizontales(barras)}}
+	t := nuevoTotales("Unidades", "Ingresos (Q)")
+	for _, f := range filas {
+		t.sumar(f.GrupoID, f.Articulo, f.Unidades, f.Ingresos)
+	}
+	v.PorArticulo = t.tabla()
 	a.renderReporte(w, r, v, p, "")
 }
 
@@ -442,6 +448,11 @@ func (a *App) ReporteUtilidad(w http.ResponseWriter, r *http.Request) {
 	if sinCosto > 0 {
 		v.Nota += fmt.Sprintf(" %d producto(s) tienen precio de compra 0 y muestran 100%% de margen.", sinCosto)
 	}
+	t := nuevoTotales("Unidades", "Vendido (Q)", "Costo (Q)", "Utilidad (Q)")
+	for _, f := range filas {
+		t.sumar(f.GrupoID, f.Articulo, f.Unidades, f.Ingresos, f.Costo, f.Utilidad())
+	}
+	v.PorArticulo = t.tabla()
 	a.renderReporte(w, r, v, p, "")
 }
 
@@ -506,6 +517,11 @@ func (a *App) ReporteStock(w http.ResponseWriter, r *http.Request) {
 	v.Tabla.Num = []bool{false, false, true, true, true, true, true}
 	v.Tabla.Pie = []string{"Total", "", cantidadTexto(unidades), "", miles(costo), "", miles(venta)}
 	v.Graficos = []graficoVista{{"Valor al costo por categoría (Q)", barrasHorizontales(barras)}}
+	t := nuevoTotales("Stock", "Valor costo (Q)", "Valor venta (Q)")
+	for _, f := range filas {
+		t.sumar(f.GrupoID, f.Articulo, f.Stock, f.ValorCosto(), f.ValorVenta())
+	}
+	v.PorArticulo = t.tabla()
 	a.renderReporte(w, r, v, p, "")
 }
 

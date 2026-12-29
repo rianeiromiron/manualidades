@@ -990,3 +990,18 @@ code {
 
 .dialogo-existencia { max-width: 420px; border: 1px solid var(--border, #ccc); border-radius: 8px; padding: 1.25rem; }
 .dialogo-existencia::backdrop { background: rgba(0, 0, 0, .4); }
+
+/* Artículos con colores */
+.acciones-head { display: flex; gap: 10px; flex-wrap: wrap; }
+.color-fila {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+  padding: 12px 0; border-bottom: 1px solid var(--line);
+}
+.color-fila > label { flex: 1 1 180px; }
+.color-foto { width: 80px; height: 80px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); flex: none; }
+span.color-foto { display: grid; place-items: center; }
+.color-datos { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.color-datos .link-action { margin-left: 0; }
+#coloresExistentes { margin-bottom: 12px; }
+#articuloAviso { margin: 0; }
+#articuloAviso[hidden] { display: none; }

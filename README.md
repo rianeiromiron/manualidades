@@ -903,6 +903,7 @@ repetidamente.
 |---|---|---|
 | `categorias` | `nombre` (único), `descripcion` | |
 | `productos` | `categoria_id`, `nombre`, `descripcion`, `precio_compra`, `precio_venta`, `activo` | `activo=false` lo oculta de la tienda pública |
+| `producto_grupos` | `nombre` | Artículo con colores; cada color es un producto con `productos.grupo_id` y `productos.color` |
 | `producto_fotos` | `producto_id`, `ruta`, `orden` | 1 producto → N fotos; `ON DELETE CASCADE` |
 | `movimientos_inventario` | `producto_id`, `tipo` (`ingreso`/`consumo`), `cantidad`, `motivo`, `es_venta`, `precio_venta`, `fecha`, `creado_en` | Ver abajo |
 
@@ -1004,6 +1005,9 @@ Todas requieren sesión iniciada, excepto las 3 primeras.
 | GET/POST | `/admin/mantenimiento/inventario/productos/nuevo` | Crear producto (+ fotos) |
 | GET/POST | `/admin/mantenimiento/inventario/productos/{id}/editar` | Editar producto (+ fotos) |
 | POST | `/admin/mantenimiento/inventario/productos/{id}/eliminar` | Eliminar producto |
+| GET/POST | `/admin/mantenimiento/inventario/articulos/nuevo` | Crear artículo con colores |
+| GET/POST | `/admin/mantenimiento/inventario/articulos/{id}/editar` | Editar artículo y sus colores |
+| POST | `/admin/mantenimiento/inventario/productos/{id}/separar` | Sacar un color de su artículo |
 | POST | `/admin/mantenimiento/inventario/productos/{id}/fotos/{fotoId}/eliminar` | Eliminar una foto |
 | GET | `/admin/mantenimiento/inventario/productos/{id}/movimientos` | Fragmento HTML: historial de un producto (usado por fetch) |
 | GET/POST | `/admin/mantenimiento/inventario/movimientos` | Kardex general + formulario de registro |
@@ -1078,6 +1082,17 @@ desde un usuario que solo tenga este módulo.
   archivos a la vez). Al pasar el cursor sobre la miniatura de un producto
   con más de una foto, se despliega la galería completa — con CSS puro
   (`:hover`), sin una sola línea de JavaScript.
+- **Artículos con colores** (`/admin/mantenimiento/inventario/articulos/nuevo`):
+  nombre, categoría, precios y descripción se escriben una vez, y se sube una
+  foto por color con su existencia inicial. Cada color es un producto normal
+  («Bolsa 4x6 - Rojo») unido a los demás por `grupo_id`, así que el kardex, las
+  reservas, los pedidos y las anulaciones llevan su existencia por separado sin
+  lógica propia. Los datos comunes solo se editan desde el artículo
+  (`inventario.GuardarGrupo`, una sola transacción). También se puede incorporar
+  un producto que ya existía, conservando su historial, o separar un color. En
+  la tienda hay una sola tarjeta y el cliente debe elegir el color; en *Ingresos
+  y consumos* los colores salen reunidos bajo su artículo, y los reportes por
+  producto agregan el total por artículo.
 - **Filtro de productos**: dropdown de categorías (Seleccionar todas /
   Deseleccionar todas / cada categoría en orden alfabético con su
   checkbox) + buscador de texto libre (busca en nombre y descripción). Todo

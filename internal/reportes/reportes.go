@@ -151,6 +151,8 @@ func VentasPorPeriodo(conn *sql.DB, f Filtro, agrup string) ([]VentaPeriodo, err
 type ProductoVenta struct {
 	ID        int
 	Nombre    string
+	Articulo  string // artículo con colores al que pertenece ("" si es suelto)
+	GrupoID   int
 	Categoria string
 	Unidades  float64
 	Ingresos  float64
@@ -174,10 +176,11 @@ func VentasPorProducto(conn *sql.DB, f Filtro) ([]ProductoVenta, error) {
 	desde, args := f.ventasDesde()
 	// La categoría ya se filtró dentro de la subconsulta.
 	rows, err := conn.Query(`
-		SELECT p.id, p.nombre, c.nombre,
+		SELECT p.id, p.nombre, COALESCE(g.nombre, ''), COALESCE(g.id, 0), c.nombre,
 			COALESCE(v.unidades, 0), COALESCE(v.ingresos, 0), COALESCE(v.unidades, 0) * p.precio_compra
 		FROM productos p
 		JOIN categorias c ON c.id = p.categoria_id
+		LEFT JOIN producto_grupos g ON g.id = p.grupo_id
 		LEFT JOIN (
 			SELECT m.producto_id, SUM(m.cantidad) AS unidades, SUM(m.cantidad * m.precio_venta) AS ingresos`+desde+`
 			GROUP BY m.producto_id
@@ -192,7 +195,7 @@ func VentasPorProducto(conn *sql.DB, f Filtro) ([]ProductoVenta, error) {
 	var out []ProductoVenta
 	for rows.Next() {
 		var p ProductoVenta
-		if err := rows.Scan(&p.ID, &p.Nombre, &p.Categoria, &p.Unidades, &p.Ingresos, &p.Costo); err != nil {
+		if err := rows.Scan(&p.ID, &p.Nombre, &p.Articulo, &p.GrupoID, &p.Categoria, &p.Unidades, &p.Ingresos, &p.Costo); err != nil {
 			return nil, err
 		}
 		out = append(out, p)
@@ -213,6 +216,8 @@ func (f Filtro) categoriaProducto() string {
 
 type StockProducto struct {
 	Nombre       string
+	Articulo     string // artículo con colores al que pertenece ("" si es suelto)
+	GrupoID      int
 	Categoria    string
 	Stock        float64
 	PrecioCompra float64
@@ -226,9 +231,10 @@ func (s StockProducto) ValorVenta() float64 { return s.Stock * s.PrecioVenta }
 // (ingresos menos consumos), por categoría y nombre.
 func StockValorizado(conn *sql.DB, categoriaID int) ([]StockProducto, error) {
 	q := `
-		SELECT p.nombre, c.nombre, COALESCE(m.stock, 0), p.precio_compra, p.precio_venta
+		SELECT p.nombre, COALESCE(g.nombre, ''), COALESCE(g.id, 0), c.nombre, COALESCE(m.stock, 0), p.precio_compra, p.precio_venta
 		FROM productos p
 		JOIN categorias c ON c.id = p.categoria_id
+		LEFT JOIN producto_grupos g ON g.id = p.grupo_id
 		LEFT JOIN (
 			SELECT producto_id,
 				SUM(CASE WHEN tipo = 'ingreso' THEN cantidad ELSE -cantidad END) AS stock
@@ -249,7 +255,7 @@ func StockValorizado(conn *sql.DB, categoriaID int) ([]StockProducto, error) {
 	var out []StockProducto
 	for rows.Next() {
 		var s StockProducto
-		if err := rows.Scan(&s.Nombre, &s.Categoria, &s.Stock, &s.PrecioCompra, &s.PrecioVenta); err != nil {
+		if err := rows.Scan(&s.Nombre, &s.Articulo, &s.GrupoID, &s.Categoria, &s.Stock, &s.PrecioCompra, &s.PrecioVenta); err != nil {
 			return nil, err
 		}
 		out = append(out, s)

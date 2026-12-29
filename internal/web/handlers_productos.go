@@ -29,7 +29,17 @@ func (a *App) ProductosList(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	totales := map[int]totalGrupo{}
+	for _, p := range productos {
+		if p.GrupoID != 0 {
+			t := totales[p.GrupoID]
+			t.Colores++
+			t.Stock += p.Stock
+			totales[p.GrupoID] = t
+		}
+	}
 	render(w, r, "productos_list.html", map[string]any{
+		"Totales":    totales,
 		"Title":      "Productos",
 		"Active":     "inventario",
 		"Productos":  productos,
@@ -92,6 +102,18 @@ func (a *App) ProductoEditar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Los colores de un artículo se editan juntos: suelto, quedaría con precio o
+	// nombre distintos a los demás.
+	actual, err := inventario.GetProducto(conn, id)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	if actual.GrupoID != 0 {
+		http.Redirect(w, r, rutaArticulo(actual.GrupoID), http.StatusSeeOther)
+		return
+	}
+
 	if r.Method == http.MethodPost {
 		p, err := a.parseProductoForm(r)
 		p.ID = id
@@ -116,11 +138,6 @@ func (a *App) ProductoEditar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	p, err := inventario.GetProducto(conn, id)
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
 	fotos, _ := inventario.ListFotos(conn, id)
 
 	msg := ""
@@ -130,7 +147,7 @@ func (a *App) ProductoEditar(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("fotoError") != "" {
 		msg = "El producto se guardó, pero una o más fotos no se pudieron subir. Usa imágenes JPG, PNG o WebP de hasta 10 MB."
 	}
-	a.renderProductoForm(w, r, conn, p, fotos, msg)
+	a.renderProductoForm(w, r, conn, actual, fotos, msg)
 }
 
 func (a *App) ProductoEliminar(w http.ResponseWriter, r *http.Request) {

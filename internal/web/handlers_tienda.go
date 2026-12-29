@@ -120,6 +120,7 @@ func (a *App) TiendaHome(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	productos = tarjetasCatalogo(productos)
 	categorias, err := inventario.ListCategorias(conn)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -201,6 +202,10 @@ func (a *App) TiendaProducto(w http.ResponseWriter, r *http.Request) {
 	producto, err := inventario.GetProducto(conn, id)
 	if err != nil || !producto.Activo {
 		http.NotFound(w, r)
+		return
+	}
+	if producto.GrupoID != 0 {
+		a.renderArticuloTienda(w, conn, producto.GrupoID)
 		return
 	}
 	unico := []inventario.Producto{producto}

@@ -115,7 +115,7 @@ func (a *App) renderMovimientos(w http.ResponseWriter, r *http.Request, conn *sq
 		"Title":       "Ingresos y consumos",
 		"Active":      "inventario",
 		"Movimientos": movimientos,
-		"Productos":   productos,
+		"Productos":   agruparPorArticulo(productos),
 		"Categorias":  categorias,
 		"Message":     message,
 		"MessageKind": kind,

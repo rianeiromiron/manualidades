@@ -6,7 +6,10 @@
       <h1>Productos</h1>
       <p class="lead">Catálogo con precios y stock actual.</p>
     </div>
-    <a href="/admin/mantenimiento/inventario/productos/nuevo" class="btn btn-primary">+ Nuevo producto</a>
+    <div class="acciones-head">
+      <a href="/admin/mantenimiento/inventario/articulos/nuevo" class="btn btn-ghost">+ Artículo con colores</a>
+      <a href="/admin/mantenimiento/inventario/productos/nuevo" class="btn btn-primary">+ Nuevo producto</a>
+    </div>
   </div>
 </section>
 
@@ -61,14 +64,15 @@
           <span class="thumb thumb-empty">🧵</span>
           {{end}}
         </td>
-        <td class="cell-strong">{{.Nombre}}{{if not .Activo}} <span class="tag-inactivo">inactivo</span>{{end}}</td>
+        <td class="cell-strong">{{.Nombre}}{{if not .Activo}} <span class="tag-inactivo">inactivo</span>{{end}}
+          {{if .GrupoID}}{{with index $.Totales .GrupoID}}<div class="cell-muted">Artículo con {{.Colores}} color{{if gt .Colores 1}}es{{end}} · {{printf "%.0f" .Stock}} en total</div>{{end}}{{end}}</td>
         <td>{{.CategoriaNombre}}</td>
         <td>Q {{printf "%.2f" .PrecioCompra}}</td>
         <td>Q {{printf "%.2f" .PrecioVenta}}</td>
         <td><span class="stock-badge{{if lt .Stock 1.0}} low{{end}}">{{printf "%.0f" .Stock}}</span></td>
         <td class="cell-actions">
           <button type="button" class="link-action mov-toggle" data-producto-id="{{.ID}}">Movimientos</button>
-          <a href="/admin/mantenimiento/inventario/productos/{{.ID}}/editar" class="link-action">Editar</a>
+          <a href="/admin/mantenimiento/inventario/{{if .GrupoID}}articulos/{{.GrupoID}}{{else}}productos/{{.ID}}{{end}}/editar" class="link-action">Editar</a>
           <form method="post" action="/admin/mantenimiento/inventario/productos/{{.ID}}/eliminar"
                 data-confirm="¿Eliminar {{.Nombre}}?">
             <input type="hidden" name="csrf" value="{{$.CSRF}}">

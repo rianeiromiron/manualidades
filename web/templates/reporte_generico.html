@@ -121,6 +121,29 @@
   {{end}}
 </section>
 
+{{with .R.PorArticulo}}{{if .Filas}}
+<section class="panel">
+  <h3>Total por artículo con colores</h3>
+  <div class="tabla-scroll">
+  <table class="data-table">
+    <thead>
+      <tr>
+        {{$num := .Num}}
+        {{range $i, $c := .Cols}}<th{{if index $num $i}} class="num"{{end}}>{{$c}}</th>{{end}}
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Filas}}
+      <tr>
+        {{range $i, $c := .}}<td{{if index $num $i}} class="num"{{end}}>{{$c}}</td>{{end}}
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  </div>
+</section>
+{{end}}{{end}}
+
 {{if .R.Tabla.Filas}}
 <div class="form-actions no-print">
   <a href="{{.CSVURL}}" class="btn btn-ghost">⬇ Descargar CSV</a>

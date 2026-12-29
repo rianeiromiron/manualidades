@@ -39,6 +39,10 @@
       if (!opt.value) continue; // "Selecciona…" siempre visible
       opt.hidden = categoriaID !== '' && opt.getAttribute('data-categoria-id') !== categoriaID;
     }
+    // Un artículo sin ningún color visible tampoco debe mostrar su título.
+    Array.prototype.forEach.call(productoSelect.querySelectorAll('optgroup'), function (g) {
+      g.hidden = !g.querySelector('option:not([hidden])');
+    });
     // Si el producto elegido queda oculto por el filtro, se limpia la
     // selección en vez de dejar un producto de otra categoría escondido.
     var actual = productoSelect.options[productoSelect.selectedIndex];

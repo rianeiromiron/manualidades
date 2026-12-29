@@ -22,6 +22,11 @@ type Producto struct {
 	Disponible  float64
 	FotoPortada string   // ruta de la primera foto, si existe
 	Fotos       []string // rutas de todas las fotos, en orden
+
+	// Solo en los colores de un artículo (ver grupos.go); 0 y "" en los sueltos.
+	GrupoID     int
+	GrupoNombre string
+	Color       string
 }
 
 const productoListaSQL = `
@@ -30,9 +35,11 @@ SELECT
 	p.precio_compra, p.precio_venta, p.activo,
 	COALESCE(m.stock, 0) AS stock,
 	COALESCE(f.ruta, '') AS foto_portada,
-	COALESCE(todas.rutas, '{}') AS fotos
+	COALESCE(todas.rutas, '{}') AS fotos,
+	COALESCE(p.grupo_id, 0), COALESCE(g.nombre, ''), p.color
 FROM productos p
 JOIN categorias c ON c.id = p.categoria_id
+LEFT JOIN producto_grupos g ON g.id = p.grupo_id
 LEFT JOIN (
 	SELECT producto_id,
 		SUM(CASE WHEN tipo = 'ingreso' THEN cantidad ELSE -cantidad END) AS stock
@@ -52,8 +59,10 @@ LEFT JOIN LATERAL (
 ) todas ON true
 `
 
+// ListProductos ordena por nombre; los colores de un artículo van siempre
+// seguidos, en el lugar que le toca al artículo.
 func ListProductos(conn *sql.DB) ([]Producto, error) {
-	rows, err := conn.Query(productoListaSQL + ` ORDER BY p.nombre`)
+	rows, err := conn.Query(productoListaSQL + ` ORDER BY COALESCE(g.nombre, p.nombre), COALESCE(g.id, 0), p.nombre, p.id`)
 	if err != nil {
 		return nil, err
 	}
@@ -85,7 +94,7 @@ func scanProductos(rows *sql.Rows) ([]Producto, error) {
 		if err := rows.Scan(
 			&p.ID, &p.CategoriaID, &p.CategoriaNombre, &p.Nombre, &p.Descripcion,
 			&p.PrecioCompra, &p.PrecioVenta, &p.Activo, &p.Stock, &p.FotoPortada,
-			pq.Array(&p.Fotos),
+			pq.Array(&p.Fotos), &p.GrupoID, &p.GrupoNombre, &p.Color,
 		); err != nil {
 			return nil, err
 		}
@@ -114,6 +123,8 @@ func UpdateProducto(conn *sql.DB, p Producto) error {
 }
 
 func DeleteProducto(conn *sql.DB, id int) error {
-	_, err := conn.Exec(`DELETE FROM productos WHERE id = $1`, id)
-	return err
+	if _, err := conn.Exec(`DELETE FROM productos WHERE id = $1`, id); err != nil {
+		return err
+	}
+	return borrarGruposVacios(conn)
 }

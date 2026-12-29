@@ -434,3 +434,18 @@ a.t-pag-num:hover { background: var(--t-acento-suave); }
 .t-cancelar { margin-top: 14px; }
 .t-peligro { color: #A8461E; }
 #tEnvioNota[hidden], #tDireccionRow[hidden] { display: none; }
+
+/* ---- Colores de un artículo ---- */
+.t-colores { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+.t-colores-titulo { flex-basis: 100%; margin: 0; }
+.t-color {
+  width: 92px; padding: 6px; font: inherit; font-size: 0.85rem; color: var(--t-texto);
+  background: var(--t-card); border: 2px solid var(--t-marco-suave); border-radius: 14px;
+  cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  overflow-wrap: anywhere;
+}
+.t-color img, .t-color-vacio { width: 76px; height: 76px; object-fit: cover; border-radius: 9px; }
+.t-color-vacio { display: grid; place-items: center; font-size: 1.8rem; }
+.t-color[aria-pressed="true"] { border-color: var(--t-acento); box-shadow: 0 0 0 2px var(--t-acento-suave); font-weight: 700; }
+.t-color:focus-visible { outline: 3px solid var(--t-acento); outline-offset: 2px; }
+.t-color:disabled { cursor: not-allowed; opacity: 0.5; }

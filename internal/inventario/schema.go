@@ -78,6 +78,17 @@ UPDATE movimientos_inventario
 ALTER TABLE movimientos_inventario ADD COLUMN IF NOT EXISTS anula_a INTEGER REFERENCES movimientos_inventario(id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_movimientos_anula_a ON movimientos_inventario(anula_a) WHERE anula_a IS NOT NULL;
 
+-- Artículos con colores (ver grupos.go): cada color es un producto que apunta
+-- a su artículo. NULL en los productos sueltos.
+CREATE TABLE IF NOT EXISTS producto_grupos (
+	id        SERIAL PRIMARY KEY,
+	nombre    VARCHAR(100) NOT NULL,
+	creado_en TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE productos ADD COLUMN IF NOT EXISTS grupo_id INTEGER REFERENCES producto_grupos(id);
+ALTER TABLE productos ADD COLUMN IF NOT EXISTS color VARCHAR(40) NOT NULL DEFAULT '';
+CREATE INDEX IF NOT EXISTS idx_productos_grupo ON productos(grupo_id) WHERE grupo_id IS NOT NULL;
+
 CREATE INDEX IF NOT EXISTS idx_movimientos_pedido ON movimientos_inventario(pedido_id);
 CREATE INDEX IF NOT EXISTS idx_productos_categoria ON productos(categoria_id);
 CREATE INDEX IF NOT EXISTS idx_fotos_producto ON producto_fotos(producto_id);

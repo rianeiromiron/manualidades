@@ -18,6 +18,10 @@
   var corrigiendo = false;
   var arrastre = null;
   var tanda = 0;         // para descartar lecturas de una foto ya cambiada
+  var pendientes = [];   // fotos elegidas que faltan por revisar
+  var total = 0, actual = 0, agregadas = 0;
+  var antes = '';        // lo que pasó con la foto anterior
+  var abriendo = false;
 
   function lienzoDe(ancho, alto) {
     var c = document.createElement('canvas');
@@ -104,10 +108,10 @@
       recortes.appendChild(c);
     });
     var n = cajas.length;
-    estado.textContent = corrigiendo
+    estado.textContent = prefijo() + (corrigiendo
       ? 'Toca un recuadro para moverlo, cambiar su tamaño (desde una esquina) o quitarlo. Arrastra sobre la foto para dibujar uno nuevo.'
       : n ? 'Encontré ' + n + (n === 1 ? ' pieza' : ' piezas') + '. ¿Aceptas esta separación?'
-        : 'No encontré piezas. Toca «Corregir» y dibuja un recuadro sobre cada una.';
+        : 'No encontré piezas. Toca «Corregir» y dibuja un recuadro sobre cada una.');
     btnAceptar.disabled = !n;
     btnAceptar.textContent = 'Aceptar';
     btnCorregir.textContent = corrigiendo ? 'Terminar de corregir' : 'Corregir';
@@ -116,24 +120,39 @@
     lienzo.classList.toggle('corrigiendo', corrigiendo);
   }
 
-  function cerrar(mensaje) {
+  function prefijo() {
+    return antes + (total > 1 ? 'Foto ' + actual + ' de ' + total + '. ' : '');
+  }
+
+  function cuantas(n) { return n + (n === 1 ? ' pieza' : ' piezas'); }
+
+  function limpiar() {
     tanda++;
     if (foto) foto.close();
     foto = null;
+    abriendo = false;
     cajas = [];
     elegida = null;
     corrigiendo = false;
     zona.hidden = true;
-    selector.value = '';
-    $('articuloAviso').hidden = true;
-    estado.textContent = mensaje || '';
     recortes.textContent = '';
+    $('articuloAviso').hidden = true;
   }
 
-  selector.addEventListener('change', function () {
-    var archivo = selector.files[0];
-    if (!archivo) return;
-    cerrar('Separando las piezas…');
+  // Pasa a la siguiente foto elegida; si no quedan, resume lo agregado.
+  function siguiente(previo) {
+    limpiar();
+    var archivo = pendientes.shift();
+    if (!archivo) {
+      estado.textContent = (previo || '') + (agregadas
+        ? 'Listo: agregué ' + cuantas(agregadas) + ' abajo. Revisa el color sugerido y escribe la existencia de cada una. Puedes elegir más fotos.'
+        : '');
+      return;
+    }
+    actual++;
+    abriendo = true;
+    antes = previo || '';
+    estado.textContent = prefijo() + 'Separando las piezas…';
     var esta = tanda;
     createImageBitmap(archivo).then(function (img) {
       if (esta !== tanda) { img.close(); return; }
@@ -149,8 +168,19 @@
         actualizar();
       }, 30);
     }).catch(function () {
-      if (esta === tanda) cerrar('No pude abrir esa foto. Usa una imagen JPG, PNG o WebP.');
+      if (esta === tanda) siguiente('No pude abrir «' + archivo.name + '»: usa una imagen JPG, PNG o WebP. ');
     });
+  }
+
+  selector.addEventListener('change', function () {
+    var elegidas = Array.prototype.slice.call(selector.files);
+    selector.value = '';
+    if (!elegidas.length) return;
+    pendientes = elegidas;
+    total = elegidas.length;
+    actual = 0;
+    agregadas = 0;
+    siguiente('');
   });
 
   btnCorregir.addEventListener('click', function () {
@@ -163,10 +193,10 @@
     elegida = null;
     actualizar();
   });
-  $('sepCancelar').addEventListener('click', function () { cerrar(''); });
+  $('sepCancelar').addEventListener('click', function () { siguiente(''); });
 
   btnAceptar.addEventListener('click', function () {
-    var esta = tanda, total = cajas.length;
+    var esta = tanda, n = cajas.length;
     btnAceptar.disabled = true;
     btnAceptar.textContent = 'Recortando…';
     var sello = Date.now();
@@ -180,7 +210,8 @@
     })).then(function (archivos) {
       if (esta !== tanda) return;
       form.dispatchEvent(new CustomEvent('articulo:fotos', { detail: archivos }));
-      cerrar('Listo: agregué ' + total + (total === 1 ? ' pieza' : ' piezas') + ' abajo. Revisa el color sugerido y escribe la existencia de cada una. Puedes elegir otra foto para agregar más.');
+      agregadas += n;
+      siguiente(pendientes.length ? 'Agregué ' + cuantas(n) + ' abajo. ' : '');
     }).catch(function () {
       if (esta !== tanda) return;
       actualizar();
@@ -264,7 +295,7 @@
 
   // Guardar con una separación sin aceptar perdería esas piezas sin avisar.
   form.addEventListener('submit', function (e) {
-    if (!foto) return;
+    if (!foto && !abriendo) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     var aviso = $('articuloAviso');

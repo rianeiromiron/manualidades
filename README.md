@@ -1083,7 +1083,8 @@ desde un usuario que solo tenga este módulo.
   archivos a la vez). Al pasar el cursor sobre la miniatura de un producto
   con más de una foto, se despliega la galería completa — con CSS puro
   (`:hover`), sin una sola línea de JavaScript.
-- **Desde una foto de varios** (`.../articulos/desde-foto`): eliges una foto con varias
+- **Desde una foto de varios** (`.../articulos/desde-foto`, y también al editar un
+  artículo): eliges una o varias fotos (se revisan una por una) con varias
   piezas sobre fondo claro, el navegador la separa en un recorte por pieza, puedes
   corregir los recuadros y, al aceptar, cada recorte queda como un color. La foto
   original no se envía al servidor. No quita el fondo y las piezas que se tocan salen

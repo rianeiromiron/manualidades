@@ -139,5 +139,29 @@ func TestNavegadorSepararFotoDeVarios(t *testing.T) {
 	if ancha {
 		t.Error("los botones de la lista de productos se salen en el teléfono")
 	}
+	// En "Editar" también se separa, y varias fotos elegidas a la vez se revisan
+	// una tras otra.
+	n.correr(t, emulation.ClearDeviceMetricsOverride(),
+		chromedp.Click(`a[href*="/articulos/"][href$="/editar"]`),
+		chromedp.WaitVisible(`#fotoGrupo`),
+		chromedp.SetUploadFiles(`#fotoGrupo`, []string{fotoDeVarios(t), fotoDeVarios(t)}),
+	)
+	estadoCon := func(texto string) {
+		n.espera(t, texto, `document.getElementById('sepEstado').textContent.indexOf('`+texto+`') >= 0`)
+	}
+	estadoCon("Foto 1 de 2. Encontré 3 piezas")
+	n.correr(t, chromedp.Click(`#sepAceptar`))
+	estadoCon("Foto 2 de 2. Encontré 3 piezas")
+	captura("7-editar-segunda")
+	// Con una foto sin revisar no se guarda.
+	n.correr(t, chromedp.Click(`#btnGuardar`), chromedp.WaitVisible(`#articuloAviso`))
+	n.correr(t, chromedp.Click(`#sepAceptar`))
+	estadoCon("Listo: agregué 6 piezas")
+	n.espera(t, "seis colores nuevos", `document.querySelectorAll('#coloresNuevos .color-fila').length === 6 && document.getElementById('colorFotos').files.length === 6`)
+	n.espera(t, "sin repetir los que ya estaban", `[].map.call(document.querySelectorAll('[name=color_nombre]'), function(i){return i.value}).join() === 'Rojo 2,Azul 2,Verde 2,Rojo 3,Azul 3,Verde 3'`)
+	n.correr(t, chromedp.Click(`#btnGuardar`), chromedp.WaitVisible(`#productosTable`))
+	if ps := porNombre(t, e); len(ps) != 12 {
+		t.Fatalf("tras editar: %d productos", len(ps))
+	}
 	n.errores.exigeSinErrores(t, "separar foto de varios")
 }

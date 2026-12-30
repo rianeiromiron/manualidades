@@ -57,6 +57,8 @@ func NewRouter(app *App) http.Handler {
 	inv.HandleFunc("/productos/{id}/fotos/{fotoId}/eliminar", app.FotoEliminar).Methods(http.MethodPost)
 	inv.HandleFunc("/productos/{id}/separar", app.ColorSeparar).Methods(http.MethodPost)
 	inv.HandleFunc("/articulos/nuevo", app.ArticuloNuevo).Methods(http.MethodGet, http.MethodPost)
+	// El mismo alta, con la ayuda para separar una foto de varias piezas.
+	inv.HandleFunc("/articulos/desde-foto", app.ArticuloNuevo).Methods(http.MethodGet, http.MethodPost)
 	inv.HandleFunc("/articulos/{id}/editar", app.ArticuloEditar).Methods(http.MethodGet, http.MethodPost)
 	inv.HandleFunc("/productos/{id}/movimientos", app.ProductoMovimientosFragment).Methods(http.MethodGet)
 

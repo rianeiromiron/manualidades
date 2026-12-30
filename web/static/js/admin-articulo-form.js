@@ -69,6 +69,12 @@
     sincronizarArchivos();
   });
 
+  // Recortes que llegan de "Desde una foto de varios" (admin-separar-foto.js).
+  form.addEventListener('articulo:fotos', function (e) {
+    e.detail.forEach(agregarFila);
+    sincronizarArchivos();
+  });
+
   var btnExistente = document.getElementById('btnExistente');
   if (btnExistente) {
     var existentes = document.getElementById('coloresExistentes');

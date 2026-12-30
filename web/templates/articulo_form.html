@@ -1,8 +1,8 @@
 {{define "content"}}
 <section class="page-head">
   <p class="eyebrow">Inventario</p>
-  <h1>{{if .EsNuevo}}Nuevo artículo con colores{{else}}Editar artículo con colores{{end}}</h1>
-  <p class="lead">Escribe los datos una sola vez y agrega una foto por color. Cada color lleva su propia existencia.</p>
+  <h1>{{if .DesdeFoto}}Desde una foto de varios{{else if .EsNuevo}}Nuevo artículo con colores{{else}}Editar artículo con colores{{end}}</h1>
+  <p class="lead">{{if .DesdeFoto}}Elige una foto donde salgan varias piezas: se separan en una foto por color y cada una lleva su propia existencia.{{else}}Escribe los datos una sola vez y agrega una foto por color. Cada color lleva su propia existencia.{{end}}</p>
 </section>
 
 {{if .Message}}
@@ -70,9 +70,31 @@
     </div>
     {{end}}
 
-    <div class="span-2">
-      <h3>Agregar colores</h3>
+    {{if .DesdeFoto}}
+    <div class="span-2" id="separador">
+      <h3>Foto con varios artículos</h3>
+      <p class="cell-muted">Funciona mejor con fondo claro y las piezas separadas entre sí.</p>
       <label>
+        <span>Fotografía</span>
+        <input type="file" id="fotoGrupo" accept="image/*">
+      </label>
+      <p id="sepEstado" role="status"></p>
+      <div id="sepZona" hidden>
+        <canvas id="sepLienzo" class="sep-lienzo"></canvas>
+        <div class="sep-botones">
+          <button type="button" class="btn btn-primary" id="sepAceptar">Aceptar</button>
+          <button type="button" class="btn btn-ghost" id="sepCorregir">Corregir</button>
+          <button type="button" class="btn btn-ghost" id="sepQuitar" hidden>Quitar recuadro</button>
+          <button type="button" class="btn btn-ghost" id="sepCancelar">Cancelar foto</button>
+        </div>
+        <div id="sepRecortes" class="sep-recortes"></div>
+      </div>
+    </div>
+    {{end}}
+
+    <div class="span-2">
+      <h3>{{if .DesdeFoto}}Colores{{else}}Agregar colores{{end}}</h3>
+      <label{{if .DesdeFoto}} class="sep-oculto"{{end}}>
         <span>Fotografías: una por color (puedes elegir varias a la vez)</span>
         <input type="file" name="color_fotos" id="colorFotos" accept="image/*" multiple>
       </label>
@@ -120,4 +142,8 @@
   {{end}}
 </section>
 <script src="/static/js/admin-articulo-form.js"></script>
+{{if .DesdeFoto}}
+<script src="/static/js/separar-piezas.js"></script>
+<script src="/static/js/admin-separar-foto.js"></script>
+{{end}}
 {{end}}

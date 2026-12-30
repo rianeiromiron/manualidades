@@ -215,6 +215,11 @@ func (a *App) renderArticuloForm(w http.ResponseWriter, r *http.Request, conn *s
 		}
 	}
 	accion := "/admin/mantenimiento/inventario/articulos/nuevo"
+	// Si el guardado se rechaza, se vuelve a la misma pantalla.
+	desdeFoto := strings.HasSuffix(r.URL.Path, "/desde-foto")
+	if desdeFoto {
+		accion = "/admin/mantenimiento/inventario/articulos/desde-foto"
+	}
 	if grupo.ID != 0 {
 		accion = rutaArticulo(grupo.ID)
 	}
@@ -227,6 +232,7 @@ func (a *App) renderArticuloForm(w http.ResponseWriter, r *http.Request, conn *s
 		"Sueltos":    sueltos,
 		"Message":    message,
 		"EsNuevo":    grupo.ID == 0,
+		"DesdeFoto":  desdeFoto,
 		"FormAction": accion,
 	})
 }

@@ -1005,3 +1005,12 @@ span.color-foto { display: grid; place-items: center; }
 #coloresExistentes { margin-bottom: 12px; }
 #articuloAviso { margin: 0; }
 #articuloAviso[hidden] { display: none; }
+
+/* ---- Desde una foto de varios ---- */
+.sep-oculto { display: none !important; }
+.sep-lienzo { display: block; max-width: 100%; max-height: 70vh; height: auto; border-radius: 14px; border: 1px solid var(--line); }
+.sep-lienzo.corrigiendo { touch-action: none; cursor: crosshair; }
+.sep-botones { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.sep-botones [hidden] { display: none; }
+.sep-recortes { display: flex; flex-wrap: wrap; gap: 8px; }
+.sep-recorte { width: 80px; height: 80px; border-radius: 10px; border: 1px solid var(--line); }

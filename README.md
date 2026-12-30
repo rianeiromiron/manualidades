@@ -1006,6 +1006,7 @@ Todas requieren sesión iniciada, excepto las 3 primeras.
 | GET/POST | `/admin/mantenimiento/inventario/productos/{id}/editar` | Editar producto (+ fotos) |
 | POST | `/admin/mantenimiento/inventario/productos/{id}/eliminar` | Eliminar producto |
 | GET/POST | `/admin/mantenimiento/inventario/articulos/nuevo` | Crear artículo con colores |
+| GET/POST | `/admin/mantenimiento/inventario/articulos/desde-foto` | El mismo alta, separando una foto de varias piezas |
 | GET/POST | `/admin/mantenimiento/inventario/articulos/{id}/editar` | Editar artículo y sus colores |
 | POST | `/admin/mantenimiento/inventario/productos/{id}/separar` | Sacar un color de su artículo |
 | POST | `/admin/mantenimiento/inventario/productos/{id}/fotos/{fotoId}/eliminar` | Eliminar una foto |
@@ -1082,6 +1083,11 @@ desde un usuario que solo tenga este módulo.
   archivos a la vez). Al pasar el cursor sobre la miniatura de un producto
   con más de una foto, se despliega la galería completa — con CSS puro
   (`:hover`), sin una sola línea de JavaScript.
+- **Desde una foto de varios** (`.../articulos/desde-foto`): eliges una foto con varias
+  piezas sobre fondo claro, el navegador la separa en un recorte por pieza, puedes
+  corregir los recuadros y, al aceptar, cada recorte queda como un color. La foto
+  original no se envía al servidor. No quita el fondo y las piezas que se tocan salen
+  juntas hasta que las corrijas.
 - **Artículos con colores** (`/admin/mantenimiento/inventario/articulos/nuevo`):
   nombre, categoría, precios y descripción se escriben una vez, y se sube una
   foto por color con su existencia inicial. Cada color es un producto normal

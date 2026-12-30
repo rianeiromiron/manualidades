@@ -180,7 +180,7 @@
     })).then(function (archivos) {
       if (esta !== tanda) return;
       form.dispatchEvent(new CustomEvent('articulo:fotos', { detail: archivos }));
-      cerrar('Listo: agregué ' + total + (total === 1 ? ' pieza' : ' piezas') + ' abajo. Escribe el color y la existencia de cada una. Puedes elegir otra foto para agregar más.');
+      cerrar('Listo: agregué ' + total + (total === 1 ? ' pieza' : ' piezas') + ' abajo. Revisa el color sugerido y escribe la existencia de cada una. Puedes elegir otra foto para agregar más.');
     }).catch(function () {
       if (esta !== tanda) return;
       actualizar();

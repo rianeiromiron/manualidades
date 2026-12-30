@@ -1093,7 +1093,9 @@ desde un usuario que solo tenga este módulo.
   foto por color con su existencia inicial. Cada color es un producto normal
   («Bolsa 4x6 - Rojo») unido a los demás por `grupo_id`, así que el kardex, las
   reservas, los pedidos y las anulaciones llevan su existencia por separado sin
-  lógica propia. Los datos comunes solo se editan desde el artículo
+  lógica propia. Al elegir cada foto, el navegador sugiere el nombre del color
+  (`nombrar-color.js`; los repetidos se numeran, «Rojo 2»): es solo una propuesta
+  que se puede cambiar antes de guardar. Los datos comunes solo se editan desde el artículo
   (`inventario.GuardarGrupo`, una sola transacción). También se puede incorporar
   un producto que ya existía, conservando su historial, o separar un color. En
   la tienda hay una sola tarjeta y el cliente debe elegir el color; en *Ingresos

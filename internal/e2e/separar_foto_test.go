@@ -104,6 +104,9 @@ func TestNavegadorSepararFotoDeVarios(t *testing.T) {
 	recortes("3")
 	n.correr(t, chromedp.Click(`#sepAceptar`))
 	n.espera(t, "seis filas", `document.querySelectorAll('#coloresNuevos .color-fila').length === 6 && document.getElementById('colorFotos').files.length === 6`)
+	// Cada fila llega con su color sugerido; los repetidos se numeran.
+	n.espera(t, "colores sugeridos", `[].map.call(document.querySelectorAll('[name=color_nombre]'), function(i){return i.value}).join() === 'Rojo,Verde,Azul,Rojo 2,Azul 2,Verde 2'`)
+	captura("2b-sugeridos")
 	var sinHuella int
 	n.js(t, `[].filter.call(document.querySelectorAll('script[src], link[href^="/static/"]'), function(el){return !/\?v=[0-9a-f]{10}$/.test(el.getAttribute('src') || el.getAttribute('href'))}).length`, &sinHuella)
 	if sinHuella != 0 {

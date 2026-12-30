@@ -30,23 +30,61 @@
 
   // La miniatura se dibuja en un canvas: la política de seguridad del sitio no
   // permite imágenes blob: ni data:.
+  // Devuelve el canvas y una promesa con el color que se le ve a la foto.
   function miniatura(archivo) {
     var canvas = document.createElement('canvas');
     canvas.className = 'color-foto';
     canvas.width = canvas.height = 160;
-    createImageBitmap(archivo).then(function (img) {
+    var color = createImageBitmap(archivo).then(function (img) {
       var lado = Math.min(img.width, img.height);
       canvas.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 160, 160);
+      // Para el color se usa la foto completa, en chico.
+      var k = Math.min(1, 160 / Math.max(img.width, img.height));
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * k));
+      c.height = Math.max(1, Math.round(img.height * k));
+      var ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, c.width, c.height);
       img.close();
-    }).catch(function () { /* el servidor dirá si no es una imagen válida */ });
-    return canvas;
+      return window.nombrarColor(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+    }).catch(function () { return ''; /* el servidor dirá si no es una imagen válida */ });
+    return { canvas: canvas, color: color };
+  }
+
+  // Si el color ya está en otra fila se numera ("Azul 2"): no puede repetirse.
+  function libre(color) {
+    var usados = Array.prototype.map.call(form.querySelectorAll('.color-nombre'), function (i) {
+      return i.value.trim().replace(/\s+/g, ' ').toLowerCase();
+    });
+    var nombre = color;
+    for (var n = 2; usados.indexOf(nombre.toLowerCase()) >= 0; n++) nombre = color + ' ' + n;
+    return nombre;
+  }
+
+  // Las sugerencias se escriben en el orden de las filas, aunque una foto se lea
+  // antes que otra.
+  var cola = Promise.resolve();
+  function sugerir(fila, color) {
+    var input = fila.el.querySelector('.color-nombre');
+    var titulo = input.parentNode.querySelector('span');
+    input.addEventListener('input', function () { titulo.textContent = 'Color'; });
+    cola = cola.then(function () { return color; }).then(function (nombre) {
+      if (!nombre || input.value || filas.indexOf(fila) < 0) return;
+      input.value = libre(nombre);
+      titulo.textContent = 'Color (sugerido, revísalo)';
+      // Al tocarlo queda seleccionado: basta escribir para cambiarlo.
+      input.addEventListener('focus', function () {
+        if (titulo.textContent !== 'Color') input.select();
+      });
+    });
   }
 
   function agregarFila(archivo) {
     var el = document.createElement('div');
     el.className = 'color-fila';
     var fila = { archivo: archivo, el: el };
-    el.appendChild(miniatura(archivo));
+    var mini = miniatura(archivo);
+    el.appendChild(mini.canvas);
     el.appendChild(campo('Color', { type: 'text', name: 'color_nombre', 'class': 'color-nombre', maxlength: '40', placeholder: 'Ej. Rojo', required: '' }));
     el.appendChild(campo('Existencia inicial', { type: 'number', name: 'color_existencia', min: '0', step: 'any', placeholder: '0' }));
     var quitar = document.createElement('button');
@@ -61,6 +99,7 @@
     el.appendChild(quitar);
     filas.push(fila);
     lista.appendChild(el);
+    sugerir(fila, mini.color);
   }
 
   selector.value = '';

@@ -99,7 +99,17 @@ func TestNavegadorSepararFotoDeVarios(t *testing.T) {
 
 	n.correr(t, chromedp.Click(`#sepAceptar`))
 	n.espera(t, "una fila por pieza", `document.querySelectorAll('#coloresNuevos .color-fila').length === 3 && document.getElementById('colorFotos').files.length === 3`)
-	n.js(t, `['Rojo','Verde','Azul'].forEach(function(c,i){document.querySelectorAll('[name=color_nombre]')[i].value=c;document.querySelectorAll('[name=color_existencia]')[i].value=String(i+1)})`, nil)
+	// Una segunda foto suma sus piezas a las de la primera.
+	n.correr(t, chromedp.SetUploadFiles(`#fotoGrupo`, []string{fotoDeVarios(t)}))
+	recortes("3")
+	n.correr(t, chromedp.Click(`#sepAceptar`))
+	n.espera(t, "seis filas", `document.querySelectorAll('#coloresNuevos .color-fila').length === 6 && document.getElementById('colorFotos').files.length === 6`)
+	var sinHuella int
+	n.js(t, `[].filter.call(document.querySelectorAll('script[src], link[href^="/static/"]'), function(el){return !/\?v=[0-9a-f]{10}$/.test(el.getAttribute('src') || el.getAttribute('href'))}).length`, &sinHuella)
+	if sinHuella != 0 {
+		t.Errorf("%d archivos estáticos sin huella", sinHuella)
+	}
+	n.js(t, `['Rojo','Verde','Azul','Negro','Gris','Café'].forEach(function(c,i){document.querySelectorAll('[name=color_nombre]')[i].value=c;document.querySelectorAll('[name=color_existencia]')[i].value=String(i+1)})`, nil)
 	captura("3-colores")
 
 	n.correr(t, emulation.SetDeviceMetricsOverride(390, 844, 1, true))
@@ -114,7 +124,7 @@ func TestNavegadorSepararFotoDeVarios(t *testing.T) {
 	n.correr(t, chromedp.Click(`#btnGuardar`), chromedp.WaitVisible(`#productosTable`))
 	captura("5-lista")
 	ps := porNombre(t, e)
-	for nombre, stock := range map[string]float64{"Rojo": 1, "Verde": 2, "Azul": 3} {
+	for nombre, stock := range map[string]float64{"Rojo": 1, "Verde": 2, "Azul": 3, "Negro": 4, "Gris": 5, "Café": 6} {
 		if ps["Monedero - "+nombre].Stock != stock {
 			t.Fatalf("%s: %+v", nombre, ps)
 		}

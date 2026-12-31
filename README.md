@@ -1091,7 +1091,8 @@ desde un usuario que solo tenga este módulo.
   (desmarcada al inicio), que se puede cambiar hasta antes de guardar; compara
   colores contra el fondo, así que puede morder las partes blancas de una pieza.
   Las piezas que se tocan salen juntas hasta que las corrijas. La misma casilla
-  aparece al subir fotos sueltas en un producto o en *Agregar colores*
+  aparece al subir fotos sueltas en un producto, en *Agregar colores* o en
+  *Cambiar foto*
   (`fondo-blanco.js`).
 - **Artículos con colores** (`/admin/mantenimiento/inventario/articulos/nuevo`):
   nombre, categoría, precios y descripción se escriben una vez, y se sube una

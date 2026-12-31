@@ -119,6 +119,33 @@
     sincronizarArchivos();
   });
 
+  // "Cambiar foto" de un color que ya existe: la foto nueva se muestra junto al
+  // campo, con su casilla.
+  Array.prototype.forEach.call(form.querySelectorAll('input.color-cambio'), function (input) {
+    var vista = null;
+    var poner = function (archivo) {
+      var dt = new DataTransfer();
+      dt.items.add(archivo);
+      input.files = dt.files;
+    };
+    input.value = '';
+    input.addEventListener('change', function () {
+      if (vista) vista.remove();
+      vista = null;
+      var original = input.files[0];
+      if (!original) return;
+      var figura = vista = document.createElement('div');
+      figura.className = 'sep-pieza';
+      figura.appendChild(window.fondoBlanco.miniatura(original));
+      figura.appendChild(window.fondoBlanco.casilla({ original: original }, function (archivo) {
+        if (figura !== vista) return; // ya se eligió otra foto
+        poner(archivo);
+        figura.replaceChild(window.fondoBlanco.miniatura(archivo), figura.firstChild);
+      }));
+      input.closest('.color-fila').insertBefore(figura, input.parentNode.nextSibling);
+    });
+  });
+
   var btnExistente = document.getElementById('btnExistente');
   if (btnExistente) {
     var existentes = document.getElementById('coloresExistentes');

@@ -69,5 +69,21 @@ func TestNavegadorFondoBlancoFotoSuelta(t *testing.T) {
 	if ps := porNombre(t, e); len(ps) != 2 {
 		t.Fatalf("artículo: %+v", ps)
 	}
+	// "Cambiar foto" de un color que ya existe.
+	n.correr(t,
+		chromedp.Click(`a[href*="/articulos/"][href$="/editar"]`),
+		chromedp.WaitVisible(`input.color-cambio`),
+		chromedp.SetUploadFiles(`input.color-cambio`, []string{fotoDeVarios(t)}),
+	)
+	var id string
+	n.js(t, `document.querySelector('input.color-cambio').id`, &id)
+	probar(".color-fila", id)
+	var enviado int
+	n.js(t, `document.getElementById('`+id+`').files[0].size`, &enviado)
+	antes := porNombre(t, e)
+	n.correr(t, chromedp.Click(`#btnGuardar`), chromedp.WaitVisible(`#productosTable`))
+	if ps := porNombre(t, e); len(ps) != len(antes) || enviado == 0 {
+		t.Fatalf("al cambiar la foto: %+v", ps)
+	}
 	n.errores.exigeSinErrores(t, "fondo blanco en foto suelta")
 }

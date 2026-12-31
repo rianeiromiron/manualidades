@@ -24,8 +24,8 @@
       var figura = document.createElement('div');
       figura.className = 'sep-pieza';
       figura.appendChild(window.fondoBlanco.miniatura(original));
-      figura.appendChild(window.fondoBlanco.casilla({ original: original }, function (archivo) {
-        if (!figura.isConnected) return; // ya se eligieron otras fotos
+      var obtener = function () { return Promise.resolve(original); };
+      figura.appendChild(window.fondoBlanco.paraFoto(obtener, null, false, function (archivo) {
         archivos[i] = archivo;
         figura.replaceChild(window.fondoBlanco.miniatura(archivo), figura.firstChild);
         sincronizar();
@@ -33,6 +33,32 @@
       vista.appendChild(figura);
     });
   });
+  // Fotos ya guardadas: la versión en blanco viaja como reemplazo de esa foto.
+  Array.prototype.forEach.call(document.querySelectorAll('input.foto-reemplazo'), function (input) {
+    var item = input.closest('.foto-item');
+    var guardada = item.querySelector('img');
+    var vista = null;
+    var obtener = function () {
+      return fetch(guardada.src).then(function (r) {
+        if (!r.ok) throw new Error('sin foto');
+        return r.blob();
+      }).then(function (b) { return new File([b], 'foto.jpg', { type: b.type }); });
+    };
+    input.value = '';
+    item.appendChild(window.fondoBlanco.paraFoto(obtener, null, false, function (archivo, blanco) {
+      var dt = new DataTransfer();
+      if (blanco) dt.items.add(archivo);
+      input.files = dt.files;
+      if (vista) vista.remove();
+      vista = null;
+      guardada.hidden = blanco;
+      if (blanco) {
+        vista = window.fondoBlanco.miniatura(archivo);
+        item.insertBefore(vista, guardada);
+      }
+    }));
+  });
+
   // Guardar a medio proceso enviaría la foto sin cambiar.
   form.addEventListener('submit', function (e) {
     if (!window.fondoBlanco.ocupado()) return;

@@ -1084,16 +1084,14 @@ desde un usuario que solo tenga este módulo.
   con más de una foto, se despliega la galería completa — con CSS puro
   (`:hover`), sin una sola línea de JavaScript.
 - **Desde una foto de varios** (`.../articulos/desde-foto`, y también al editar un
-  artículo): eliges una o varias fotos (se revisan una por una) con varias
+  artículo): eliges una o varias fotos (cada una en su bloque) con varias
   piezas sobre fondo claro, el navegador la separa en un recorte por pieza, puedes
   corregir los recuadros y, al aceptar, cada recorte queda como un color. La foto
-  original no se envía al servidor. Cada pieza tiene la casilla **Fondo blanco**
-  (desmarcada al inicio), que se puede cambiar hasta antes de guardar; compara
-  colores contra el fondo, así que puede morder las partes blancas de una pieza.
-  Las piezas que se tocan salen juntas hasta que las corrijas. La misma casilla
-  aparece al subir fotos sueltas en un producto, en *Agregar colores* o en
-  *Cambiar foto*
-  (`fondo-blanco.js`).
+  original no se envía al servidor. Cada foto se muestra con sus piezas, una debajo de otra.
+  Los botones **Fondo blanco** y **Restaurar original** están en toda foto de
+  producto, también en las ya guardadas; nada cambia hasta guardar. Comparan
+  colores contra el fondo, así que pueden morder las partes blancas de una pieza.
+  Las piezas que se tocan salen juntas hasta que las corrijas.
 - **Artículos con colores** (`/admin/mantenimiento/inventario/articulos/nuevo`):
   nombre, categoría, precios y descripción se escriben una vez, y se sube una
   foto por color con su existencia inicial. Cada color es un producto normal

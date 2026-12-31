@@ -25,17 +25,18 @@ func TestNavegadorFondoBlancoFotoSuelta(t *testing.T) {
 	probar := func(caja, input string) {
 		esquina(caja, false)
 		original := peso(input)
-		n.correr(t, chromedp.Click(caja+` .color-blanco input`))
+		n.espera(t, "solo se puede poner", `document.querySelector('`+caja+` .fondo-restaurar').disabled`)
+		n.correr(t, chromedp.Click(caja+` .fondo-poner`))
 		esquina(caja, true)
 		if peso(input) == original {
 			t.Errorf("%s: se enviaría la foto sin cambiar", caja)
 		}
-		n.correr(t, chromedp.Click(caja+` .color-blanco input`))
+		n.correr(t, chromedp.Click(caja+` .fondo-restaurar`))
 		esquina(caja, false)
 		if peso(input) != original {
-			t.Errorf("%s: al desmarcar no volvió la original", caja)
+			t.Errorf("%s: al restaurar no volvió la original", caja)
 		}
-		n.correr(t, chromedp.Click(caja+` .color-blanco input`))
+		n.correr(t, chromedp.Click(caja+` .fondo-poner`))
 		esquina(caja, true)
 	}
 
@@ -69,21 +70,44 @@ func TestNavegadorFondoBlancoFotoSuelta(t *testing.T) {
 	if ps := porNombre(t, e); len(ps) != 2 {
 		t.Fatalf("artículo: %+v", ps)
 	}
-	// "Cambiar foto" de un color que ya existe.
-	n.correr(t,
-		chromedp.Click(`a[href*="/articulos/"][href$="/editar"]`),
-		chromedp.WaitVisible(`input.color-cambio`),
-		chromedp.SetUploadFiles(`input.color-cambio`, []string{fotoDeVarios(t)}),
-	)
-	var id string
-	n.js(t, `document.querySelector('input.color-cambio').id`, &id)
-	probar(".color-fila", id)
-	var enviado int
-	n.js(t, `document.getElementById('`+id+`').files[0].size`, &enviado)
-	antes := porNombre(t, e)
-	n.correr(t, chromedp.Click(`#btnGuardar`), chromedp.WaitVisible(`#productosTable`))
-	if ps := porNombre(t, e); len(ps) != len(antes) || enviado == 0 {
-		t.Fatalf("al cambiar la foto: %+v", ps)
+	// Fotos ya guardadas: en el color de un artículo y en un producto suelto.
+	guardadas := func() map[string]string {
+		m := map[string]string{}
+		for nombre, p := range porNombre(t, e) {
+			m[nombre] = p.FotoPortada
+		}
+		return m
 	}
+	cuantos := func(id string) (v int) {
+		n.js(t, `document.getElementById('`+id+`').files.length`, &v)
+		return v
+	}
+	editarGuardada := func(enlace, caja, selInput, boton string) {
+		n.correr(t, chromedp.Click(enlace), chromedp.WaitVisible(caja+` .fondo-poner`))
+		var id string
+		n.js(t, `document.querySelector('`+selInput+`').id`, &id)
+		n.correr(t, chromedp.Click(caja+` .fondo-poner`))
+		esquina(caja, true)
+		n.correr(t, chromedp.Click(caja+` .fondo-restaurar`))
+		n.espera(t, "restaurada", `document.getElementById('`+id+`').files.length === 0 && !document.querySelector('`+caja+` canvas')`)
+		n.correr(t, chromedp.Click(caja+` .fondo-poner`))
+		esquina(caja, true)
+		if cuantos(id) != 1 {
+			t.Fatalf("%s: no se envía la foto nueva", caja)
+		}
+		antes := guardadas()
+		n.correr(t, chromedp.Click(boton), chromedp.WaitVisible(`#productosTable`))
+		cambiadas := 0
+		for nombre, foto := range guardadas() {
+			if foto != antes[nombre] {
+				cambiadas++
+			}
+		}
+		if cambiadas != 1 {
+			t.Errorf("%s: cambiaron %d fotos", caja, cambiadas)
+		}
+	}
+	editarGuardada(`a[href*="/articulos/"][href$="/editar"]`, ".color-fila", "input.color-cambio", `#btnGuardar`)
+	editarGuardada(`a[href*="/productos/"][href$="/editar"]`, ".foto-item", "input.foto-reemplazo", `#btnGuardar`)
 	n.errores.exigeSinErrores(t, "fondo blanco en foto suelta")
 }

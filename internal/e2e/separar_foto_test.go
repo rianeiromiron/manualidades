@@ -60,12 +60,12 @@ func TestNavegadorSepararFotoDeVarios(t *testing.T) {
 		os.WriteFile(filepath.Join(dir, nombre+".png"), b, 0o644)
 	}
 	recortes := func(cuantos string) {
-		n.espera(t, cuantos+" recortes", `document.querySelectorAll('#sepRecortes canvas').length === `+cuantos)
+		n.espera(t, cuantos+" recortes", `document.querySelectorAll('.sep-bloque:not(.aceptado) .sep-recortes canvas').length === `+cuantos)
 	}
 	// Arrastra sobre la foto; las posiciones van de 0 a 1.
 	arrastrar := func(x0, y0, x1, y1 float64) {
 		var m struct{ X, Y, W, H float64 }
-		n.js(t, `(function(){var c=document.getElementById('sepLienzo');c.scrollIntoView({block:'center'});var r=c.getBoundingClientRect();return {X:r.x,Y:r.y,W:r.width,H:r.height}})()`, &m)
+		n.js(t, `(function(){var c=document.querySelector('.sep-bloque:not(.aceptado) .sep-lienzo');c.scrollIntoView({block:'center'});var r=c.getBoundingClientRect();return {X:r.x,Y:r.y,W:r.width,H:r.height}})()`, &m)
 		raton := func(tipo input.MouseType, x, y float64) chromedp.Action {
 			return input.DispatchMouseEvent(tipo, m.X+x*m.W, m.Y+y*m.H).WithButton(input.Left).WithClickCount(1)
 		}
@@ -90,44 +90,44 @@ func TestNavegadorSepararFotoDeVarios(t *testing.T) {
 	n.correr(t, chromedp.Click(`#btnGuardar`), chromedp.WaitVisible(`#articuloAviso`))
 
 	// Corregir: quitar la segunda pieza y volver a dibujarla.
-	n.correr(t, chromedp.Click(`#sepCorregir`))
+	n.correr(t, chromedp.Click(`.sep-corregir`))
 	arrastrar(0.73, 0.27, 0.73, 0.27) // tocar la azul
-	n.correr(t, chromedp.Click(`#sepQuitar`))
+	n.correr(t, chromedp.Click(`.sep-quitar`))
 	recortes("2")
 	arrastrar(0.56, 0.11, 0.90, 0.43)
 	recortes("3")
 	captura("2-corregir")
 
 	// Fondo blanco por pieza: la primera se marca antes de aceptar.
-	n.correr(t, chromedp.Click(`#sepRecortes .sep-pieza input`))
+	n.correr(t, chromedp.Click(`.sep-recortes .sep-pieza .fondo-poner`))
 	// Color de la esquina de una miniatura: blanco puro o el gris de la foto.
 	esquina := func(sel string, i int, blanca bool) {
 		signo := map[bool]string{true: "===", false: "!=="}[blanca]
 		n.espera(t, fmt.Sprintf("fondo de %s %d (blanco=%v)", sel, i, blanca), fmt.Sprintf(`(function(){var d=document.querySelectorAll('%s')[%d].getContext('2d').getImageData(2,2,1,1).data;return (d[0]+d[1]+d[2]) %s 765})()`, sel, i, signo))
 	}
-	esquina("#sepRecortes canvas", 0, true)
-	esquina("#sepRecortes canvas", 1, false)
+	esquina(".sep-recortes canvas", 0, true)
+	esquina(".sep-recortes canvas", 1, false)
 	captura("2a-fondo-blanco")
-	n.correr(t, chromedp.Click(`#sepAceptar`))
-	n.espera(t, "una fila por pieza", `document.querySelectorAll('#coloresNuevos .color-fila').length === 3 && document.getElementById('colorFotos').files.length === 3`)
+	n.correr(t, chromedp.Click(`.sep-bloque:not(.aceptado) .sep-aceptar`))
+	n.espera(t, "una fila por pieza", `document.querySelectorAll('#separador .color-fila').length === 3 && document.getElementById('colorFotos').files.length === 3`)
 	// En las filas se puede quitar y volver a poner, y cambia el archivo a enviar.
-	esquina("#coloresNuevos canvas", 0, true)
+	esquina(".sep-filas canvas", 0, true)
 	peso := `document.getElementById('colorFotos').files[0].size`
 	var conBlanco, sinBlanco int
 	n.js(t, peso, &conBlanco)
-	n.correr(t, chromedp.Click(`#coloresNuevos .color-blanco input`))
-	esquina("#coloresNuevos canvas", 0, false)
+	n.correr(t, chromedp.Click(`.sep-filas .fondo-restaurar`))
+	esquina(".sep-filas canvas", 0, false)
 	n.js(t, peso, &sinBlanco)
 	if conBlanco == sinBlanco {
 		t.Error("al desmarcar no cambió el archivo que se envía")
 	}
-	n.correr(t, chromedp.Click(`#coloresNuevos .color-blanco input`))
-	esquina("#coloresNuevos canvas", 0, true)
+	n.correr(t, chromedp.Click(`.sep-filas .fondo-poner`))
+	esquina(".sep-filas canvas", 0, true)
 	// Una segunda foto suma sus piezas a las de la primera.
 	n.correr(t, chromedp.SetUploadFiles(`#fotoGrupo`, []string{fotoDeVarios(t)}))
 	recortes("3")
-	n.correr(t, chromedp.Click(`#sepAceptar`))
-	n.espera(t, "seis filas", `document.querySelectorAll('#coloresNuevos .color-fila').length === 6 && document.getElementById('colorFotos').files.length === 6`)
+	n.correr(t, chromedp.Click(`.sep-bloque:not(.aceptado) .sep-aceptar`))
+	n.espera(t, "seis filas", `document.querySelectorAll('#separador .color-fila').length === 6 && document.getElementById('colorFotos').files.length === 6`)
 	// Cada fila llega con su color sugerido; los repetidos se numeran.
 	n.espera(t, "colores sugeridos", `[].map.call(document.querySelectorAll('[name=color_nombre]'), function(i){return i.value}).join() === 'Rojo,Verde,Azul,Rojo 2,Azul 2,Verde 2'`)
 	captura("2b-sugeridos")
@@ -170,19 +170,18 @@ func TestNavegadorSepararFotoDeVarios(t *testing.T) {
 		chromedp.WaitVisible(`#fotoGrupo`),
 		chromedp.SetUploadFiles(`#fotoGrupo`, []string{fotoDeVarios(t), fotoDeVarios(t)}),
 	)
-	estadoCon := func(texto string) {
-		n.espera(t, texto, `document.getElementById('sepEstado').textContent.indexOf('`+texto+`') >= 0`)
-	}
-	estadoCon("Foto 1 de 2. Encontré 3 piezas")
-	n.correr(t, chromedp.Click(`#sepAceptar`))
-	estadoCon("Foto 2 de 2. Encontré 3 piezas")
-	captura("7-editar-segunda")
+	n.espera(t, "las dos fotos separadas a la vez", `document.querySelectorAll('.sep-bloque').length === 2 && document.querySelectorAll('.sep-recortes canvas').length === 6`)
+	captura("7-editar-dos-fotos")
+	// Se acepta primero la de abajo: el orden de envío sigue al de la página.
+	n.correr(t, chromedp.Click(`.sep-bloque:last-child .sep-aceptar`))
+	n.espera(t, "filas de la segunda", `document.querySelectorAll('.sep-bloque:last-child .color-fila').length === 3`)
 	// Con una foto sin revisar no se guarda.
 	n.correr(t, chromedp.Click(`#btnGuardar`), chromedp.WaitVisible(`#articuloAviso`))
-	n.correr(t, chromedp.Click(`#sepAceptar`))
-	estadoCon("Listo: agregué 6 piezas")
-	n.espera(t, "seis colores nuevos", `document.querySelectorAll('#coloresNuevos .color-fila').length === 6 && document.getElementById('colorFotos').files.length === 6`)
-	n.espera(t, "sin repetir los que ya estaban", `[].map.call(document.querySelectorAll('[name=color_nombre]'), function(i){return i.value}).join() === 'Rojo 2,Azul 2,Verde 2,Rojo 3,Azul 3,Verde 3'`)
+	n.correr(t, chromedp.Click(`.sep-bloque:first-child .sep-aceptar`))
+	n.espera(t, "cada archivo en el lugar de su fila", `[].map.call(document.getElementById('colorFotos').files, function(f){return f.name.replace(/^pieza-\d+-/, '').replace('.jpg','')}).join() === '1-1,1-2,1-3,2-1,2-2,2-3'`)
+	captura("8-editar-aceptadas")
+	n.espera(t, "seis colores nuevos", `document.querySelectorAll('#separador .color-fila').length === 6 && document.getElementById('colorFotos').files.length === 6`)
+	n.espera(t, "sin repetir los que ya estaban", `[].map.call(document.querySelectorAll('[name=color_nombre]'), function(i){return i.value}).join() === 'Rojo 3,Azul 3,Verde 3,Rojo 2,Azul 2,Verde 2'`)
 	n.correr(t, chromedp.Click(`#btnGuardar`), chromedp.WaitVisible(`#productosTable`))
 	if ps := porNombre(t, e); len(ps) != 12 {
 		t.Fatalf("tras editar: %d productos", len(ps))

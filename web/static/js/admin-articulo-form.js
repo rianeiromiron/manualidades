@@ -10,8 +10,11 @@
   var filas = []; // { archivo, el }: en el mismo orden que se envían
 
   // El input solo recuerda la última selección: se le devuelven todas las fotos
-  // acumuladas para que viajen en el mismo orden que las filas.
+  // acumuladas para que viajen en el mismo orden que las filas en la página.
   function sincronizarArchivos() {
+    filas.sort(function (a, b) {
+      return a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+    });
     var dt = new DataTransfer();
     filas.forEach(function (f) { dt.items.add(f.archivo); });
     selector.files = dt.files;
@@ -73,7 +76,7 @@
 
   // Llega un archivo elegido o una pieza recortada, que ya trae su versión con
   // fondo blanco.
-  function agregarFila(entrada) {
+  function agregarFila(entrada, contenedor) {
     var foto = entrada.original
       ? { original: entrada.original, blanco: entrada.blanco, usar: entrada.usarBlanco }
       : { original: entrada, blanco: null, usar: false };
@@ -84,7 +87,8 @@
     el.appendChild(canvas);
     el.appendChild(campo('Color', { type: 'text', name: 'color_nombre', 'class': 'color-nombre', maxlength: '40', placeholder: 'Ej. Rojo', required: '' }));
     el.appendChild(campo('Existencia inicial', { type: 'number', name: 'color_existencia', min: '0', step: 'any', placeholder: '0' }));
-    el.appendChild(window.fondoBlanco.casilla(foto, function (archivo) {
+    var original = function () { return Promise.resolve(foto.original); };
+    el.appendChild(window.fondoBlanco.paraFoto(original, foto.blanco, foto.usar, function (archivo) {
       fila.archivo = archivo;
       var nuevo = window.fondoBlanco.miniatura(archivo);
       el.replaceChild(nuevo, canvas);
@@ -102,7 +106,7 @@
     });
     el.appendChild(quitar);
     filas.push(fila);
-    lista.appendChild(el);
+    (contenedor || lista).appendChild(el);
     // El color se deduce siempre de la foto original.
     sugerir(fila, colorDe(foto.original));
   }
@@ -115,35 +119,51 @@
 
   // Recortes que llegan de "Desde una foto de varios" (admin-separar-foto.js).
   form.addEventListener('articulo:fotos', function (e) {
-    e.detail.forEach(function (p) { agregarFila(p); });
+    e.detail.piezas.forEach(function (p) { agregarFila(p, e.detail.contenedor); });
     sincronizarArchivos();
   });
 
-  // "Cambiar foto" de un color que ya existe: la foto nueva se muestra junto al
-  // campo, con su casilla.
+  // En los colores que ya existen, los botones actúan sobre la foto nueva, si se
+  // eligió una con "Cambiar foto", o sobre la que está guardada.
   Array.prototype.forEach.call(form.querySelectorAll('input.color-cambio'), function (input) {
-    var vista = null;
-    var poner = function (archivo) {
+    var fila = input.closest('.color-fila');
+    var guardada = fila.querySelector('img.color-foto');
+    var panel = document.createElement('div');
+    panel.className = 'sep-pieza';
+    fila.insertBefore(panel, input.parentNode.nextSibling);
+
+    function poner(archivo) {
       var dt = new DataTransfer();
-      dt.items.add(archivo);
+      if (archivo) dt.items.add(archivo);
       input.files = dt.files;
-    };
-    input.value = '';
-    input.addEventListener('change', function () {
-      if (vista) vista.remove();
-      vista = null;
-      var original = input.files[0];
-      if (!original) return;
-      var figura = vista = document.createElement('div');
-      figura.className = 'sep-pieza';
-      figura.appendChild(window.fondoBlanco.miniatura(original));
-      figura.appendChild(window.fondoBlanco.casilla({ original: original }, function (archivo) {
-        if (figura !== vista) return; // ya se eligió otra foto
-        poner(archivo);
-        figura.replaceChild(window.fondoBlanco.miniatura(archivo), figura.firstChild);
+    }
+    function armar(elegida) {
+      panel.textContent = '';
+      if (!elegida && !guardada) return;
+      var vista = null;
+      var mostrar = function (archivo) {
+        if (vista) vista.remove();
+        vista = archivo && window.fondoBlanco.miniatura(archivo);
+        if (vista) panel.insertBefore(vista, panel.firstChild);
+      };
+      var obtener = function () {
+        if (elegida) return Promise.resolve(elegida);
+        return fetch(guardada.src).then(function (r) {
+          if (!r.ok) throw new Error('sin foto');
+          return r.blob();
+        }).then(function (b) { return new File([b], 'foto.jpg', { type: b.type }); });
+      };
+      mostrar(elegida);
+      panel.appendChild(window.fondoBlanco.paraFoto(obtener, null, false, function (archivo, blanco) {
+        // Restaurar la guardada es, simplemente, no enviar ninguna.
+        var enviar = blanco || elegida ? archivo : null;
+        poner(enviar);
+        mostrar(enviar);
       }));
-      input.closest('.color-fila').insertBefore(figura, input.parentNode.nextSibling);
-    });
+    }
+    input.value = '';
+    input.addEventListener('change', function () { armar(input.files[0] || null); });
+    armar(null);
   });
 
   var btnExistente = document.getElementById('btnExistente');

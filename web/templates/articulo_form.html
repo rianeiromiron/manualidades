@@ -74,27 +74,17 @@
     {{if $separa}}
     <div class="span-2" id="separador">
       <h3>{{if .DesdeFoto}}Foto con varios artículos{{else}}Agregar desde una foto de varios{{end}}</h3>
-      <p class="cell-muted">Funciona mejor con fondo claro y las piezas separadas entre sí. Puedes elegir varias fotos: se revisan una por una.</p>
+      <p class="cell-muted">Funciona mejor con fondo claro y las piezas separadas entre sí. Puedes elegir varias fotos: cada una se muestra con sus piezas, una debajo de otra.</p>
       <label>
         <span>Fotografías</span>
         <input type="file" id="fotoGrupo" accept="image/*" multiple>
       </label>
-      <p id="sepEstado" role="status"></p>
-      <div id="sepZona" hidden>
-        <canvas id="sepLienzo" class="sep-lienzo"></canvas>
-        <div class="sep-botones">
-          <button type="button" class="btn btn-primary" id="sepAceptar">Aceptar</button>
-          <button type="button" class="btn btn-ghost" id="sepCorregir">Corregir</button>
-          <button type="button" class="btn btn-ghost" id="sepQuitar" hidden>Quitar recuadro</button>
-          <button type="button" class="btn btn-ghost" id="sepCancelar">Cancelar foto</button>
-        </div>
-        <div id="sepRecortes" class="sep-recortes"></div>
-      </div>
+      <div id="sepBloques"></div>
     </div>
     {{end}}
 
     <div class="span-2">
-      <h3>{{if .DesdeFoto}}Colores{{else}}Agregar colores{{end}}</h3>
+      {{if not .DesdeFoto}}<h3>Agregar colores</h3>{{end}}
       <label{{if .DesdeFoto}} class="sep-oculto"{{end}}>
         <span>Fotografías: una por color (puedes elegir varias a la vez)</span>
         <input type="file" name="color_fotos" id="colorFotos" accept="image/*" multiple>

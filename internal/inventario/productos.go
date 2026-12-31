@@ -128,3 +128,10 @@ func DeleteProducto(conn *sql.DB, id int) error {
 	}
 	return borrarGruposVacios(conn)
 }
+
+// CambiarRutaFoto pone otro archivo en una foto del producto, sin cambiar su
+// lugar en la galería.
+func CambiarRutaFoto(conn *sql.DB, productoID, fotoID int, ruta string) error {
+	_, err := conn.Exec(`UPDATE producto_fotos SET ruta = $1 WHERE id = $2 AND producto_id = $3`, ruta, fotoID, productoID)
+	return err
+}

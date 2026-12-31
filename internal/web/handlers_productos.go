@@ -129,7 +129,11 @@ func (a *App) ProductoEditar(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		if err := a.guardarFotos(conn, r, id); err != nil {
+		err = a.reemplazarFotos(conn, r, id)
+		if err == nil {
+			err = a.guardarFotos(conn, r, id)
+		}
+		if err != nil {
 			http.Redirect(w, r, "/admin/mantenimiento/inventario/productos/"+strconv.Itoa(id)+"/editar?fotoError=1", http.StatusSeeOther)
 			return
 		}
@@ -222,6 +226,40 @@ func (a *App) parseProductoForm(r *http.Request) (inventario.Producto, error) {
 		PrecioVenta:  precioVenta,
 		Activo:       r.FormValue("activo") == "on",
 	}, nil
+}
+
+// reemplazarFotos cambia cada foto del producto que llegó en "reemplazo_{id}"
+// (la versión con fondo blanco) y borra el archivo anterior. Solo se miran las
+// fotos de este producto.
+func (a *App) reemplazarFotos(conn *sql.DB, r *http.Request, productoID int) error {
+	if r.MultipartForm == nil {
+		return nil
+	}
+	fotos, err := inventario.ListFotos(conn, productoID)
+	if err != nil {
+		return err
+	}
+	for _, f := range fotos {
+		nuevas := r.MultipartForm.File["reemplazo_"+strconv.Itoa(f.ID)]
+		if len(nuevas) == 0 {
+			continue
+		}
+		file, err := nuevas[0].Open()
+		if err != nil {
+			return err
+		}
+		ruta, err := a.Storage.Save(nuevas[0].Filename, file)
+		file.Close()
+		if err != nil {
+			return err
+		}
+		if err := inventario.CambiarRutaFoto(conn, productoID, f.ID, ruta); err != nil {
+			a.Storage.Delete(ruta)
+			return err
+		}
+		a.Storage.Delete(f.Ruta)
+	}
+	return nil
 }
 
 // guardarFotos toma los archivos del campo "fotos" (input multiple) y los

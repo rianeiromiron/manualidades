@@ -77,10 +77,6 @@
   </form>
 </dialog>
 {{end}}
-<script src="{{estatico "js/separar-piezas.js"}}"></script>
-<script src="{{estatico "js/fondo-blanco.js"}}"></script>
-<script src="{{estatico "js/admin-producto-form.js"}}"></script>
-
 {{if .Fotos}}
 <section class="panel panel-narrow">
   <h3>Fotografías actuales</h3>
@@ -88,6 +84,7 @@
     {{range .Fotos}}
     <div class="foto-item">
       <img src="{{.URL}}" alt="">
+      <input type="file" name="reemplazo_{{.ID}}" id="reemplazo_{{.ID}}" class="foto-reemplazo" form="formProducto" hidden>
       <form method="post" action="/admin/mantenimiento/inventario/productos/{{$.Producto.ID}}/fotos/{{.ID}}/eliminar"
             data-confirm="¿Eliminar esta foto?">
         <input type="hidden" name="csrf" value="{{$.CSRF}}">
@@ -98,4 +95,7 @@
   </div>
 </section>
 {{end}}
+<script src="{{estatico "js/separar-piezas.js"}}"></script>
+<script src="{{estatico "js/fondo-blanco.js"}}"></script>
+<script src="{{estatico "js/admin-producto-form.js"}}"></script>
 {{end}}

@@ -79,14 +79,42 @@
     });
   }
 
-  function agregarFila(archivo) {
+  // Una pieza recortada llega con dos versiones: con su fondo y en blanco.
+  function casillaBlanco(fila, pieza, canvas) {
+    var etiqueta = document.createElement('label');
+    etiqueta.className = 'checkbox-row color-blanco';
+    var casilla = document.createElement('input');
+    casilla.type = 'checkbox';
+    casilla.checked = pieza.usarBlanco;
+    var texto = document.createElement('span');
+    texto.textContent = 'Fondo blanco';
+    etiqueta.appendChild(casilla);
+    etiqueta.appendChild(texto);
+    casilla.addEventListener('change', function () {
+      fila.archivo = casilla.checked ? pieza.blanco : pieza.original;
+      var nuevo = miniatura(fila.archivo).canvas;
+      nuevo.className = canvas.className;
+      fila.el.replaceChild(nuevo, canvas);
+      canvas = nuevo;
+      sincronizarArchivos();
+    });
+    return etiqueta;
+  }
+
+  function agregarFila(entrada) {
+    var pieza = entrada.original ? entrada : null;
+    var archivo = !pieza ? entrada : pieza.usarBlanco ? pieza.blanco : pieza.original;
     var el = document.createElement('div');
     el.className = 'color-fila';
     var fila = { archivo: archivo, el: el };
-    var mini = miniatura(archivo);
+    // El color se deduce siempre del recorte original.
+    var mini = miniatura(pieza ? pieza.original : archivo);
+    if (pieza && pieza.usarBlanco) mini.canvas = miniatura(archivo).canvas;
+    if (pieza) mini.canvas.className += ' color-foto-grande';
     el.appendChild(mini.canvas);
     el.appendChild(campo('Color', { type: 'text', name: 'color_nombre', 'class': 'color-nombre', maxlength: '40', placeholder: 'Ej. Rojo', required: '' }));
     el.appendChild(campo('Existencia inicial', { type: 'number', name: 'color_existencia', min: '0', step: 'any', placeholder: '0' }));
+    if (pieza) el.appendChild(casillaBlanco(fila, pieza, mini.canvas));
     var quitar = document.createElement('button');
     quitar.type = 'button';
     quitar.className = 'link-action link-danger';
@@ -104,13 +132,13 @@
 
   selector.value = '';
   selector.addEventListener('change', function () {
-    Array.prototype.slice.call(selector.files).forEach(agregarFila);
+    Array.prototype.slice.call(selector.files).forEach(function (a) { agregarFila(a); });
     sincronizarArchivos();
   });
 
   // Recortes que llegan de "Desde una foto de varios" (admin-separar-foto.js).
   form.addEventListener('articulo:fotos', function (e) {
-    e.detail.forEach(agregarFila);
+    e.detail.forEach(function (p) { agregarFila(p); });
     sincronizarArchivos();
   });
 

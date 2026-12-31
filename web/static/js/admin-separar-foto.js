@@ -11,7 +11,8 @@
   var lienzo = $('sepLienzo'), recortes = $('sepRecortes');
   var btnAceptar = $('sepAceptar'), btnCorregir = $('sepCorregir'), btnQuitar = $('sepQuitar');
 
-  var LADO_ANALISIS = 600, LADO_VISTA = 900, LADO_RECORTE = 1600;
+  var LADO_ANALISIS = 600, LADO_VISTA = 900, LADO_RECORTE = 1600, LADO_MASCARA = 1200;
+  var mascara = null;    // qué es pieza en la foto actual; se calcula si se pide
   var foto = null;       // ImageBitmap original
   var cajas = [];        // {x, y, w, h} en píxeles de la foto original
   var elegida = null;    // recuadro seleccionado al corregir
@@ -69,9 +70,40 @@
     });
   }
 
-  // El recorte es cuadrado y se rellena con el color del fondo que lo rodea,
-  // para que la tienda no le corte los lados a una pieza alargada.
-  function recortar(r, lado) {
+  function mascaraDeFoto() {
+    if (mascara) return mascara;
+    var k = Math.min(1, LADO_MASCARA / Math.max(foto.width, foto.height));
+    var c = lienzoDe(Math.round(foto.width * k), Math.round(foto.height * k));
+    var ctx = c.getContext('2d');
+    ctx.drawImage(foto, 0, 0, c.width, c.height);
+    var marca = window.mascaraPiezas(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+    mascara = { marca: marca, ancho: c.width, alto: c.height, k: k };
+    return mascara;
+  }
+
+  // Borra del recorte lo que no es pieza. Devuelve false si no encontró pieza.
+  function quitarFondo(pieza, r) {
+    var m = mascaraDeFoto();
+    var x = Math.min(m.ancho - 1, Math.round(r.x * m.k)), y = Math.min(m.alto - 1, Math.round(r.y * m.k));
+    var w = Math.max(1, Math.min(m.ancho - x, Math.round(r.w * m.k))), h = Math.max(1, Math.min(m.alto - y, Math.round(r.h * m.k)));
+    var alfa = window.alfaDeRecuadro(m.marca, m.ancho, x, y, w, h);
+    if (!alfa) return false;
+    var silueta = lienzoDe(w, h);
+    var ctx = silueta.getContext('2d');
+    var pixeles = ctx.createImageData(w, h);
+    for (var i = 0; i < alfa.length; i++) pixeles.data[i * 4 + 3] = alfa[i];
+    ctx.putImageData(pixeles, 0, 0);
+    var destino = pieza.getContext('2d');
+    destino.globalCompositeOperation = 'destination-in';
+    destino.drawImage(silueta, 0, 0, pieza.width, pieza.height);
+    destino.globalCompositeOperation = 'source-over';
+    return true;
+  }
+
+  // El recorte es cuadrado y se rellena con el color del fondo que lo rodea (o
+  // con blanco, si se pide quitar el fondo), para que la tienda no le corte los
+  // lados a una pieza alargada.
+  function recortar(r, lado, blanco) {
     var mayor = Math.max(r.w, r.h);
     var k = Math.min(1, lado / mayor);
     var c = lienzoDe(Math.max(1, Math.round(mayor * k)), Math.max(1, Math.round(mayor * k)));
@@ -80,7 +112,8 @@
     var p = pieza.getContext('2d');
     p.drawImage(foto, r.x, r.y, r.w, r.h, 0, 0, w, h);
     var ctx = c.getContext('2d');
-    ctx.fillStyle = colorDeOrilla(p.getImageData(0, 0, w, h).data, w, h);
+    var relleno = colorDeOrilla(p.getImageData(0, 0, w, h).data, w, h);
+    ctx.fillStyle = blanco && quitarFondo(pieza, r) ? '#fff' : relleno;
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(pieza, Math.round((c.width - w) / 2), Math.round((c.height - h) / 2));
     return c;
@@ -102,11 +135,7 @@
   function actualizar() {
     dibujar();
     recortes.textContent = '';
-    cajas.forEach(function (r) {
-      var c = recortar(r, 160);
-      c.className = 'sep-recorte';
-      recortes.appendChild(c);
-    });
+    cajas.forEach(function (r) { recortes.appendChild(vistaPrevia(r)); });
     var n = cajas.length;
     estado.textContent = prefijo() + (corrigiendo
       ? 'Toca un recuadro para moverlo, cambiar su tamaño (desde una esquina) o quitarlo. Arrastra sobre la foto para dibujar uno nuevo.'
@@ -120,6 +149,33 @@
     lienzo.classList.toggle('corrigiendo', corrigiendo);
   }
 
+  // Miniatura de una pieza con su casilla para dejar el fondo blanco.
+  function vistaPrevia(r) {
+    var figura = document.createElement('div');
+    figura.className = 'sep-pieza';
+    var mini = function () {
+      var c = recortar(r, 240, r.blanco);
+      c.className = 'sep-recorte';
+      return c;
+    };
+    var etiqueta = document.createElement('label');
+    etiqueta.className = 'checkbox-row';
+    var casilla = document.createElement('input');
+    casilla.type = 'checkbox';
+    casilla.checked = !!r.blanco;
+    var texto = document.createElement('span');
+    texto.textContent = 'Fondo blanco';
+    etiqueta.appendChild(casilla);
+    etiqueta.appendChild(texto);
+    casilla.addEventListener('change', function () {
+      r.blanco = casilla.checked;
+      figura.replaceChild(mini(), figura.firstChild);
+    });
+    figura.appendChild(mini());
+    figura.appendChild(etiqueta);
+    return figura;
+  }
+
   function prefijo() {
     return antes + (total > 1 ? 'Foto ' + actual + ' de ' + total + '. ' : '');
   }
@@ -130,6 +186,7 @@
     tanda++;
     if (foto) foto.close();
     foto = null;
+    mascara = null;
     abriendo = false;
     cajas = [];
     elegida = null;
@@ -200,16 +257,23 @@
     btnAceptar.disabled = true;
     btnAceptar.textContent = 'Recortando…';
     var sello = Date.now();
-    Promise.all(cajas.map(function (r, i) {
+    var archivoDe = function (lienzoFinal, nombre) {
       return new Promise(function (listo, fallo) {
-        recortar(r, LADO_RECORTE).toBlob(function (blob) {
+        lienzoFinal.toBlob(function (blob) {
           if (!blob) return fallo(new Error('sin recorte'));
-          listo(new File([blob], 'pieza-' + sello + '-' + (i + 1) + '.jpg', { type: 'image/jpeg' }));
+          listo(new File([blob], nombre, { type: 'image/jpeg' }));
         }, 'image/jpeg', 0.92);
       });
-    })).then(function (archivos) {
+    };
+    Promise.all(cajas.map(function (r, i) {
+      var nombre = 'pieza-' + sello + '-' + (i + 1) + '.jpg';
+      return Promise.all([
+        archivoDe(recortar(r, LADO_RECORTE), nombre),
+        archivoDe(recortar(r, LADO_RECORTE, true), nombre)
+      ]).then(function (v) { return { original: v[0], blanco: v[1], usarBlanco: !!r.blanco }; });
+    })).then(function (piezas) {
       if (esta !== tanda) return;
-      form.dispatchEvent(new CustomEvent('articulo:fotos', { detail: archivos }));
+      form.dispatchEvent(new CustomEvent('articulo:fotos', { detail: piezas }));
       agregadas += n;
       siguiente(pendientes.length ? 'Agregué ' + cuantas(n) + ' abajo. ' : '');
     }).catch(function () {

@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"bytes"
+	"fmt"
 	"image"
 	"image/color"
 	"image/draw"
@@ -97,8 +98,31 @@ func TestNavegadorSepararFotoDeVarios(t *testing.T) {
 	recortes("3")
 	captura("2-corregir")
 
+	// Fondo blanco por pieza: la primera se marca antes de aceptar.
+	n.correr(t, chromedp.Click(`#sepRecortes .sep-pieza input`))
+	// Color de la esquina de una miniatura: blanco puro o el gris de la foto.
+	esquina := func(sel string, i int, blanca bool) {
+		signo := map[bool]string{true: "===", false: "!=="}[blanca]
+		n.espera(t, fmt.Sprintf("fondo de %s %d (blanco=%v)", sel, i, blanca), fmt.Sprintf(`(function(){var d=document.querySelectorAll('%s')[%d].getContext('2d').getImageData(2,2,1,1).data;return (d[0]+d[1]+d[2]) %s 765})()`, sel, i, signo))
+	}
+	esquina("#sepRecortes canvas", 0, true)
+	esquina("#sepRecortes canvas", 1, false)
+	captura("2a-fondo-blanco")
 	n.correr(t, chromedp.Click(`#sepAceptar`))
 	n.espera(t, "una fila por pieza", `document.querySelectorAll('#coloresNuevos .color-fila').length === 3 && document.getElementById('colorFotos').files.length === 3`)
+	// En las filas se puede quitar y volver a poner, y cambia el archivo a enviar.
+	esquina("#coloresNuevos canvas", 0, true)
+	peso := `document.getElementById('colorFotos').files[0].size`
+	var conBlanco, sinBlanco int
+	n.js(t, peso, &conBlanco)
+	n.correr(t, chromedp.Click(`#coloresNuevos .color-blanco input`))
+	esquina("#coloresNuevos canvas", 0, false)
+	n.js(t, peso, &sinBlanco)
+	if conBlanco == sinBlanco {
+		t.Error("al desmarcar no cambió el archivo que se envía")
+	}
+	n.correr(t, chromedp.Click(`#coloresNuevos .color-blanco input`))
+	esquina("#coloresNuevos canvas", 0, true)
 	// Una segunda foto suma sus piezas a las de la primera.
 	n.correr(t, chromedp.SetUploadFiles(`#fotoGrupo`, []string{fotoDeVarios(t)}))
 	recortes("3")

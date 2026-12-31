@@ -130,11 +130,12 @@
     var visto = new Uint8Array(ancho * alto), lista = [];
     for (var inicio = 0; inicio < marca.length; inicio++) {
       if (!marca[inicio] || visto[inicio]) continue;
-      var pila = [inicio], g = { x0: ancho, y0: alto, x1: 0, y1: 0, area: 0 };
+      var pila = [inicio], g = { x0: ancho, y0: alto, x1: 0, y1: 0, area: 0, puntos: [] };
       visto[inicio] = 1;
       while (pila.length) {
         var p = pila.pop(), x = p % ancho, y = (p - x) / ancho;
         g.area++;
+        g.puntos.push(p);
         if (x < g.x0) g.x0 = x;
         if (x + 1 > g.x1) g.x1 = x + 1;
         if (y < g.y0) g.y0 = y;
@@ -180,8 +181,8 @@
     }));
   }
 
-  // Devuelve [{x, y, w, h}] en píxeles de la imagen recibida.
-  global.separarPiezas = function (datos, ancho, alto) {
+  // Marca con 1 los píxeles que son pieza y con 0 los que son fondo.
+  function mascara(datos, ancho, alto) {
     var marca = marcar(datos, ancho, alto);
     var lado = Math.max(ancho, alto);
     var fino = Math.max(1, Math.round(lado / 400));
@@ -189,8 +190,45 @@
     // Cerrar (juntar trozos de una pieza) y abrir (quitar trazos delgados).
     marca = extender(extender(marca, ancho, alto, une, 1), ancho, alto, une, 0);
     marca = rellenarHuecos(marca, ancho, alto);
-    marca = extender(extender(marca, ancho, alto, fino, 0), ancho, alto, fino, 1);
+    return extender(extender(marca, ancho, alto, fino, 0), ancho, alto, fino, 1);
+  }
+  global.mascaraPiezas = mascara;
 
+  // Cuánto se conserva (0 a 255) de cada píxel del recuadro para dejar el fondo
+  // en blanco: se descartan las motas sueltas y se suaviza la orilla. Devuelve
+  // null si dentro del recuadro no hay pieza.
+  global.alfaDeRecuadro = function (marca, ancho, x0, y0, w, h) {
+    var corte = new Uint8Array(w * h), x, y;
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) corte[y * w + x] = marca[(y + y0) * ancho + x + x0];
+    }
+    var trozos = grupos(corte, w, h);
+    if (!trozos.length) return null;
+    var mayor = trozos.reduce(function (m, g) { return Math.max(m, g.area); }, 0);
+    var limpio = new Uint8Array(w * h);
+    trozos.forEach(function (g) {
+      if (g.area > mayor * 0.05) g.puntos.forEach(function (p) { limpio[p] = 1; });
+    });
+    var alfa = new Uint8Array(w * h);
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        var suma = 0;
+        for (var dy = -1; dy <= 1; dy++) {
+          for (var dx = -1; dx <= 1; dx++) {
+            var xx = x + dx, yy = y + dy;
+            if (xx >= 0 && yy >= 0 && xx < w && yy < h) suma += limpio[yy * w + xx];
+          }
+        }
+        alfa[y * w + x] = Math.round(Math.max(0, suma - 3) / 6 * 255);
+      }
+    }
+    return alfa;
+  };
+
+  // Devuelve [{x, y, w, h}] en píxeles de la imagen recibida.
+  global.separarPiezas = function (datos, ancho, alto) {
+    var marca = mascara(datos, ancho, alto);
+    var lado = Math.max(ancho, alto);
     var lista = unir(grupos(marca, ancho, alto).filter(function (g) {
       var w = g.x1 - g.x0, h = g.y1 - g.y0;
       var enOrilla = g.x0 === 0 || g.y0 === 0 || g.x1 === ancho || g.y1 === alto;

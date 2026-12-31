@@ -1013,4 +1013,7 @@ span.color-foto { display: grid; place-items: center; }
 .sep-botones { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
 .sep-botones [hidden] { display: none; }
 .sep-recortes { display: flex; flex-wrap: wrap; gap: 8px; }
-.sep-recorte { width: 80px; height: 80px; border-radius: 10px; border: 1px solid var(--line); }
+.sep-pieza { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.sep-recorte { width: 130px; height: 130px; border-radius: 10px; border: 1px solid var(--line); }
+.color-foto.color-foto-grande { width: 130px; height: 130px; }
+.color-fila > label.color-blanco { flex: 0 0 auto; }

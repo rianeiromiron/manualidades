@@ -48,8 +48,9 @@
 
     <label class="span-2">
       <span>Agregar fotografías (varios ángulos)</span>
-      <input type="file" name="fotos" accept="image/*" multiple>
+      <input type="file" name="fotos" id="fotos" accept="image/*" multiple>
     </label>
+    <div class="span-2 sep-recortes" id="fotosNuevas"></div>
 
     {{if .EsNuevo}}<input type="hidden" name="existencia_inicial" id="existenciaInicial" value="">{{end}}
     <div class="form-actions">
@@ -76,6 +77,8 @@
   </form>
 </dialog>
 {{end}}
+<script src="{{estatico "js/separar-piezas.js"}}"></script>
+<script src="{{estatico "js/fondo-blanco.js"}}"></script>
 <script src="{{estatico "js/admin-producto-form.js"}}"></script>
 
 {{if .Fotos}}

@@ -28,17 +28,10 @@
     return label;
   }
 
-  // La miniatura se dibuja en un canvas: la política de seguridad del sitio no
-  // permite imágenes blob: ni data:.
-  // Devuelve el canvas y una promesa con el color que se le ve a la foto.
-  function miniatura(archivo) {
-    var canvas = document.createElement('canvas');
-    canvas.className = 'color-foto';
-    canvas.width = canvas.height = 160;
-    var color = createImageBitmap(archivo).then(function (img) {
-      var lado = Math.min(img.width, img.height);
-      canvas.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 160, 160);
-      // Para el color se usa la foto completa, en chico.
+  // El color que se le ve a la foto (promesa).
+  function colorDe(archivo) {
+    return createImageBitmap(archivo).then(function (img) {
+      // Se usa la foto completa, en chico.
       var k = Math.min(1, 160 / Math.max(img.width, img.height));
       var c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(img.width * k));
@@ -48,7 +41,6 @@
       img.close();
       return window.nombrarColor(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
     }).catch(function () { return ''; /* el servidor dirá si no es una imagen válida */ });
-    return { canvas: canvas, color: color };
   }
 
   // Si el color ya está en otra fila se numera ("Azul 2"): no puede repetirse.
@@ -79,42 +71,26 @@
     });
   }
 
-  // Una pieza recortada llega con dos versiones: con su fondo y en blanco.
-  function casillaBlanco(fila, pieza, canvas) {
-    var etiqueta = document.createElement('label');
-    etiqueta.className = 'checkbox-row color-blanco';
-    var casilla = document.createElement('input');
-    casilla.type = 'checkbox';
-    casilla.checked = pieza.usarBlanco;
-    var texto = document.createElement('span');
-    texto.textContent = 'Fondo blanco';
-    etiqueta.appendChild(casilla);
-    etiqueta.appendChild(texto);
-    casilla.addEventListener('change', function () {
-      fila.archivo = casilla.checked ? pieza.blanco : pieza.original;
-      var nuevo = miniatura(fila.archivo).canvas;
-      nuevo.className = canvas.className;
-      fila.el.replaceChild(nuevo, canvas);
-      canvas = nuevo;
-      sincronizarArchivos();
-    });
-    return etiqueta;
-  }
-
+  // Llega un archivo elegido o una pieza recortada, que ya trae su versión con
+  // fondo blanco.
   function agregarFila(entrada) {
-    var pieza = entrada.original ? entrada : null;
-    var archivo = !pieza ? entrada : pieza.usarBlanco ? pieza.blanco : pieza.original;
+    var foto = entrada.original
+      ? { original: entrada.original, blanco: entrada.blanco, usar: entrada.usarBlanco }
+      : { original: entrada, blanco: null, usar: false };
     var el = document.createElement('div');
     el.className = 'color-fila';
-    var fila = { archivo: archivo, el: el };
-    // El color se deduce siempre del recorte original.
-    var mini = miniatura(pieza ? pieza.original : archivo);
-    if (pieza && pieza.usarBlanco) mini.canvas = miniatura(archivo).canvas;
-    if (pieza) mini.canvas.className += ' color-foto-grande';
-    el.appendChild(mini.canvas);
+    var fila = { archivo: foto.usar ? foto.blanco : foto.original, el: el };
+    var canvas = window.fondoBlanco.miniatura(fila.archivo);
+    el.appendChild(canvas);
     el.appendChild(campo('Color', { type: 'text', name: 'color_nombre', 'class': 'color-nombre', maxlength: '40', placeholder: 'Ej. Rojo', required: '' }));
     el.appendChild(campo('Existencia inicial', { type: 'number', name: 'color_existencia', min: '0', step: 'any', placeholder: '0' }));
-    if (pieza) el.appendChild(casillaBlanco(fila, pieza, mini.canvas));
+    el.appendChild(window.fondoBlanco.casilla(foto, function (archivo) {
+      fila.archivo = archivo;
+      var nuevo = window.fondoBlanco.miniatura(archivo);
+      el.replaceChild(nuevo, canvas);
+      canvas = nuevo;
+      sincronizarArchivos();
+    }));
     var quitar = document.createElement('button');
     quitar.type = 'button';
     quitar.className = 'link-action link-danger';
@@ -127,7 +103,8 @@
     el.appendChild(quitar);
     filas.push(fila);
     lista.appendChild(el);
-    sugerir(fila, mini.color);
+    // El color se deduce siempre de la foto original.
+    sugerir(fila, colorDe(foto.original));
   }
 
   selector.value = '';
@@ -156,6 +133,7 @@
   // Se comprueba antes de enviar porque, si el servidor rechaza el formulario,
   // el navegador obliga a elegir las fotos otra vez.
   function problema() {
+    if (window.fondoBlanco.ocupado()) return 'Espera a que termine de quitarse el fondo.';
     var nombres = Array.prototype.map.call(form.querySelectorAll('.color-nombre'), function (i) {
       return i.value.trim().replace(/\s+/g, ' ');
     });

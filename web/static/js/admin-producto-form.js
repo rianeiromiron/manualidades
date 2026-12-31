@@ -7,6 +7,40 @@
   var guardar = document.getElementById('btnGuardar');
   var enviado = false;
 
+  // Cada foto elegida se muestra con su casilla "Fondo blanco".
+  var selector = document.getElementById('fotos');
+  var vista = document.getElementById('fotosNuevas');
+  var archivos = [];
+  function sincronizar() {
+    var dt = new DataTransfer();
+    archivos.forEach(function (a) { dt.items.add(a); });
+    selector.files = dt.files;
+  }
+  selector.value = '';
+  selector.addEventListener('change', function () {
+    archivos = Array.prototype.slice.call(selector.files);
+    vista.textContent = '';
+    archivos.forEach(function (original, i) {
+      var figura = document.createElement('div');
+      figura.className = 'sep-pieza';
+      figura.appendChild(window.fondoBlanco.miniatura(original));
+      figura.appendChild(window.fondoBlanco.casilla({ original: original }, function (archivo) {
+        if (!figura.isConnected) return; // ya se eligieron otras fotos
+        archivos[i] = archivo;
+        figura.replaceChild(window.fondoBlanco.miniatura(archivo), figura.firstChild);
+        sincronizar();
+      }));
+      vista.appendChild(figura);
+    });
+  });
+  // Guardar a medio proceso enviaría la foto sin cambiar.
+  form.addEventListener('submit', function (e) {
+    if (!window.fondoBlanco.ocupado()) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    vista.scrollIntoView({ block: 'center' });
+  }, true);
+
   // Al volver con "atrás" el navegador puede restaurar el botón deshabilitado.
   window.addEventListener('pageshow', function () {
     enviado = false;
